@@ -25,6 +25,13 @@ export function recommended() {
   return { byMistakes: byMistakes.slice(0, 3), next };
 }
 
+// Big cards of the three trainers (also used on the home screen).
+export function trainerCards() {
+  const st = doc('stats').drills || {};
+  return [['tenses', '⏳', 'drTensesTitle', 'drTensesCard', 't4'], ['clock', '🕒', 'clkTitle', 'clkCard', 't3'], ['builder', '🔥', 'drBuilderTitle', 'drBuilderCard', 't1']]
+    .map(([id, ic, ti, de, tint]) => `<button type="button" class="trainer ${tint}" data-trainer="${id}"><span class="tic" aria-hidden="true">${ic}</span><b>${esc(t(ti))}</b><span class="small">${esc(t(de))}</span>${st[id] ? `<span class="small tscore">✓ ${st[id].lastScore}/${st[id].of}</span>` : ''}</button>`).join('');
+}
+
 // ================= list of topics =================
 let root = null, lvSel = null;
 export const grammar = {
@@ -53,6 +60,7 @@ function drawList() {
     <p style="margin-top:8px;max-width:60ch">${esc(t('grammarLead'))}</p>
   </div></section>
   <section class="band"><div class="page">
+    <div class="stack"><h2>${esc(t('drTrainers'))}</h2><div class="trainers">${trainerCards()}</div></div>
     ${rec.byMistakes.length || rec.next ? `<div class="stack"><h2>${esc(t('grRecommended'))}</h2>
       ${rec.byMistakes.map(x => row(x, t('grFromMistakes', { n: x.n }))).join('')}
       ${rec.next ? row(rec.next, t('grNext')) : ''}</div>` : ''}
@@ -62,6 +70,7 @@ function drawList() {
   </div></section>`;
   root.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { lvSel = b.dataset.lv; drawList(); });
   root.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => go('topic', { id: b.dataset.topic }));
+  root.querySelectorAll('[data-trainer]').forEach(b => b.onclick = () => go(b.dataset.trainer));
 }
 
 // ================= topic lesson =================

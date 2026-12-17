@@ -115,6 +115,57 @@ Check whether the sentence is correct and uses the topic correctly. ${langRule()
 Return JSON only: {"ok": true|false, "corrected": "corrected sentence if not ok, else null", "comment": "one or two short warm sentences in ${uiLang()} to be said aloud: praise, or what is wrong and why"}`, { tier: 'quick' });
 }
 
+// ---- trainers ----
+const TENSES = {
+  A1: 'Present Simple, Present Continuous, Past Simple, be going to',
+  A2: 'Present Simple, Present Continuous, Past Simple, Past Continuous, will, be going to, Present Perfect (basic)',
+  B1: 'Present Simple/Continuous, Past Simple/Continuous, Present Perfect, Past Perfect, will, going to, Present Continuous for future',
+  B2: 'all tenses incl. Present Perfect Continuous, Past Perfect Continuous, Future Continuous, Future Perfect',
+  C1: 'all tenses incl. Future Perfect Continuous and subtle contrasts between them',
+};
+// A round of 10 tense exercises. scope: past | present | future | mix.
+export function tenseRound(scope) {
+  const lv = levelOf();
+  const p = doc('profile') || {};
+  return askJSON(`Create 10 original English tense exercises for a ${lv} learner (Ukrainian speaker, works in IT: ${p.role || 'developer with project manager skills'}).
+Time scope: ${scope === 'mix' ? 'past, present and future mixed' : scope}. Tenses allowed at this level: ${TENSES[lv] || TENSES.B1} (only those of the scope).
+Mix work contexts (sprints, code review, clients, deadlines) with everyday life. Start easy, end harder. ${langRule()}
+Types (use each at least twice):
+- "choice": a sentence with ___ and 3-4 verb forms; "answer" = index.
+- "gap": a sentence with ___ and the base verb in brackets, e.g. "She ___ (work) on the API since Monday."; "answers" = all acceptable forms, lowercase, contractions included.
+- "name": a full sentence; the learner picks which tense it is; "options" = 3-4 tense names in English; "answer" = index.
+- "transform": "source" sentence + "target" what to change, in ${uiLang()} (e.g. «у минулий час», «у запитання», «у заперечення», «у Present Perfect»); "answers" = all acceptable full sentences, lowercase, no final punctuation.
+For every item: "when": "past" | "present" | "future" (when the action happens, for a timeline picture), "tense": the tense name in English, "explain": one short sentence in ${uiLang()} why this form is right, "topic": one of a1-pres, a2-pres, a2-past, a2-fut, a2-pp, b1-pp-ps, b1-pastperf, b1-fut, b2-ppc, b2-pastpc, b2-futpc, or "other".
+Return JSON only: {"items": [{"type": "...", "prompt": "...", "options": [...] or null, "answer": index or null, "answers": [...] or null, "source": "..." or null, "target": "..." or null, "when": "...", "tense": "...", "explain": "...", "topic": "..."}]}`, { tier: 'default' });
+}
+
+// A round of 10 sentence-building tasks («Прожарка речень»).
+export function sentenceRound(focus) {
+  const lv = levelOf();
+  const p = doc('profile') || {};
+  const fm = frequentMistakes(4);
+  return askJSON(`Create 10 original sentence-building tasks for an intensive drill. Learner: ${lv}, Ukrainian speaker, works in IT (${p.role || 'developer with project manager skills'}${p.stack ? ', ' + p.stack : ''}).
+Focus: ${focus === 'work' ? 'work situations (stand-ups, code review, clients, estimates, incidents, interviews)' : focus === 'life' ? 'everyday life' : 'a mix of work and everyday life'}.
+${fm.length ? `The learner often makes these mistakes, build several tasks that train exactly them: ${fm.join('; ')}.` : ''}
+Sentences 6-14 words, slightly above ${lv} by the end. ${langRule()}
+Types (mix them, each at least twice):
+- "order": the learner puts words in the right order. "en" = the correct sentence; "answers" = all acceptable orders (lowercase, no final punctuation); "hint" = translation in ${uiLang()}.
+- "translate": "uk" = a natural sentence in ${uiLang()}; "answers" = 2-4 acceptable English translations (lowercase, no final punctuation).
+- "transform": "source" = English sentence; "target" = what to do, in ${uiLang()} (negative, question, past, passive, reported speech, add "already"...); "answers" = acceptable results.
+- "expand": "source" = a short English sentence; "target" = how to extend it in ${uiLang()} (add a reason with because / a contrast with although / a relative clause with which / a time clause with when...); "answers" = 1-2 example results.
+For every item: "explain" = the key grammar point in ${uiLang()} (one sentence), "topic" = a grammar ladder id like a2-past, b1-pp-ps, b1-cond2, b1-pass, b1-rep, b1-relcl, a2-art, a2-prep, or "other".
+Return JSON only: {"items": [{"type": "...", "en": "..." or null, "uk": "..." or null, "hint": "..." or null, "source": "..." or null, "target": "..." or null, "answers": ["..."], "explain": "...", "topic": "..."}]}`, { tier: 'default' });
+}
+
+// Strict check of a learner's sentence (when it does not match the expected answers exactly).
+export function strictCheck({ task, expected }, answer) {
+  return askJSON(`You are a strict but fair English teacher. Task for a ${levelOf()} learner: ${task}
+Expected answers (examples, others may be correct too): ${expected.join(' | ')}
+The learner wrote or said (may come from speech recognition: IGNORE punctuation and capital letters): "${answer}"
+Is it fully correct, natural English that does what the task asks? Small natural variations are fine; any grammar, word order or word choice mistake is not. ${langRule()}
+Return JSON only: {"ok": true|false, "corrected": "the best correct version", "fixes": [{"from": "piece of the learner's sentence", "to": "fix", "why": "short reason in ${uiLang()}"}], "comment": "one short sentence in ${uiLang()} to be said aloud"}`, { tier: 'quick' });
+}
+
 // One emoji per word for the word cards (a picture that helps to remember).
 export function emojiFor(items) {
   return askJSON(`For each English word or phrase choose ONE emoji that best pictures its meaning, so it helps a learner remember it. If nothing fits, use a neutral but related one (e.g. 💬 for phrases, 🧠 for abstract words).
