@@ -353,7 +353,7 @@ function breakdown(m) {
     const o = mark(orig, fixes.map(f => f.from), 'del');
     const c = mark(a.corrected || '', fixes.map(f => f.to), 'ins');
     out.push(`<p class="wrong">${o ?? esc(orig)}</p><p class="right">${c ?? esc(a.corrected || '')}</p>`);
-    out.push(`<ul class="fixes">${fixes.map(f => { const tp = ladderTopic(f.topic); return `<li>${o === null || c === null ? `<s>${esc(f.from)}</s> → <b>${esc(f.to)}</b> · ` : ''}<b>${esc(t('whyLabel'))}</b> ${esc(f.why || '')}${tp ? `<span class="tag">${esc(t('topicLabel', { level: tp.level, title: tp.title }))}</span>` : ''}</li>`; }).join('')}</ul>`);
+    out.push(`<ul class="fixes">${fixes.map(f => { const tp = ladderTopic(f.topic); return `<li>${o === null || c === null ? `<s>${esc(f.from)}</s> → <b>${esc(f.to)}</b> · ` : ''}<b>${esc(t('whyLabel'))}</b> ${esc(f.why || '')}${tp ? `<button type="button" class="tag taglink" data-act="topic" data-id="${esc(f.topic)}">${esc(t('topicLabel', { level: tp.level, title: tp.title }))} →</button>` : ''}</li>`; }).join('')}</ul>`);
     if (hasVoice()) out.push(`<button type="button" class="link" data-act="listen" data-text="${esc(a.corrected || '')}">▶ ${esc(t('listenRight'))}</button>`);
     if (a.natural) out.push(`<p class="small">${esc(t('moreNatural', { text: a.natural }))}</p>`);
   }
@@ -463,6 +463,7 @@ async function onConvoClick(e) {
     try { m.hints = (await hintFor({ card: cardOf(L), msgs: L.msgs.slice(0, L.msgs.indexOf(m) + 1) })).hints; save(); } catch (err) { toast(errText(err?.code)); }
     drawConvoKeep(); return;
   }
+  if (act === 'topic') { stopSpeak(); go('topic', { id: b.dataset.id }); return; }
   if (act === 'listen') { speak(b.dataset.text, { look: cardOf(L).who.look }); return; }
   if (act && act[0] === 'c' && /^c[A-Z]/.test(act) && m) { coachChoice(m, act); return; }
   if (act === 'retry' && m) { runTurn(m); return; }

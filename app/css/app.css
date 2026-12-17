@@ -188,6 +188,31 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--deep)}
 .sumstats span{color:var(--muted)}
 .support{font-size:18px;font-weight:600;padding:14px 18px;border-radius:16px;background:var(--panel2)}
 
+/* grammar */
+.gtopic{display:flex;align-items:center;gap:14px;width:100%;text-align:start;padding:14px 16px}
+.gtopic:hover{box-shadow:inset 0 0 0 2px var(--deep)}
+.glevel{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;background:linear-gradient(135deg,#c9f2e7,#8fe0cf);color:#0e2a33}
+.gtitle{flex:1;display:grid;gap:2px}
+.gbadge{flex:none;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--panel);color:var(--muted)}
+.gbadge.done{background:color-mix(in srgb,var(--ok) 18%,var(--card));color:var(--ok)}
+.gbadge.started{background:color-mix(in srgb,var(--accent) 16%,var(--card));color:var(--accent)}
+.gsteps{display:flex;gap:8px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.gsteps li{padding:6px 12px;border-radius:999px;background:var(--panel);font-weight:600;font-size:14px;color:var(--muted)}
+.gsteps li.now{background:var(--deep);color:#fff}
+.gsteps li.past{color:var(--ok)}
+.gidea{background:linear-gradient(135deg,#fff1b8,#ffd56b);color:#0e2a33}
+.gidea .lead{font-size:19px;font-weight:600;line-height:1.5}
+.forms{display:grid;gap:8px}
+.form{display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--panel)}
+.form b{font-size:20px;text-align:center}
+.gex{display:flex;gap:10px;align-items:flex-start}
+.chip.right{box-shadow:inset 0 0 0 2px var(--ok);color:var(--ok)}
+.chip.wrongpick{box-shadow:inset 0 0 0 2px var(--accent);text-decoration:line-through}
+.taglink{cursor:pointer;border:0}
+.taglink:hover{text-decoration:underline}
+.bubble.mine{justify-self:start}
+@media(max-width:520px){.gtopic{flex-wrap:wrap}.gbadge{margin-inline-start:58px}}
+
 /* working on a mistake */
 .coach{margin-top:8px;padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--accent) 10%,var(--card));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent);display:grid;gap:8px}
 .coachdone{margin-top:6px;font-size:14px}

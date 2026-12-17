@@ -5,6 +5,7 @@ import { $, esc, today, daysBetween } from '../ui.js';
 import { SCENARIOS, ladderTopic } from '../data.js';
 import { sceneArt, portrait, heroArt } from '../art.js';
 import { todayQueue, learnedCount } from '../srs.js';
+import { recommended } from './grammar.js';
 import { go } from '../app.js';
 
 const FIRST = { work: 'hr', travel: 'cafe', people: 'party', films: 'party' };
@@ -56,6 +57,10 @@ export function render(root) {
         <div><h2>${esc(t('wordsToday'))}</h2><p class="muted" style="margin-top:6px">${due ? `<b>${esc(t('wordsDue', { n: due }))}</b>` : esc(t('wordsNone'))}</p></div>
         <button type="button" class="btn" id="review"${due ? '' : ' disabled'}>${esc(t('wordsBtn'))}</button>
       </div>
+      ${(() => { const r = recommended(); const x = r.byMistakes[0] || r.next; return `<div class="card today">
+        <div><h2>${esc(t('grammarTitle'))}</h2><p class="muted" style="margin-top:6px">${x ? `<b>${esc(x.level)} · ${esc(x.title)}</b>${r.byMistakes[0] ? ' · ' + esc(t('grFromMistakes', { n: x.n })) : ''}` : esc(t('grHomeHint'))}</p></div>
+        <div class="row">${x ? `<button type="button" class="btn" data-topic="${x.id}">${esc(t('grOpen'))}</button>` : ''}<button type="button" class="link" data-go="grammar">${esc(t('grAll'))}</button></div>
+      </div>`; })()}
       ${retest ? `<div class="note"><b>${esc(t('retestHint'))}</b><button type="button" class="link" data-go="test">${esc(t('testLink'))}</button></div>` : ''}
       <div class="groups" id="groups">
         ${groups.map(g => `<section><div class="ghead"><h2>${esc(t(g === 'it' ? 'groupIt' : 'groupLife'))}</h2></div><div class="grid">${ordered(g).map(card).join('')}</div></section>`).join('')}
@@ -89,7 +94,7 @@ export function render(root) {
   $('#review', root).addEventListener('click', () => go('review'));
   $('#resume', root)?.addEventListener('click', () => go('lesson', { resume: true }));
   $('#groups', root).addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (b) go('lesson', { scenario: b.dataset.sc }); });
-  root.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+  root.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); const tp = e.target.closest('[data-topic]'); if (tp) go('topic', { id: tp.dataset.topic }); });
   $('#own', root).addEventListener('submit', e => {
     e.preventDefault();
     const text = $('#ownText', root).value.trim();

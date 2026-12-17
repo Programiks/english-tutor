@@ -12,6 +12,7 @@ import * as lesson from './screens/lesson.js';
 import { dictionary, review } from './screens/words.js';
 import * as test from './screens/test.js';
 import { interview, answers } from './screens/interview.js';
+import { grammar, topic } from './screens/grammar.js';
 
 // Local testing only: a fake window.claude on localhost with ?fake (the file is not published).
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.search.includes('fake')) await import('../dev/fake.js');
@@ -19,9 +20,9 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.search.incl
 const SCREENS = {
   start: onboarding, home, profile, lesson, words: dictionary, review,
   progress: pages.progress, mistakes: pages.mistakes, about: pages.about,
-  test, interview, answers,
+  test, interview, answers, grammar, topic,
 };
-const NAV = [['home', 'navHome'], ['words', 'navWords'], ['progress', 'navProgress'], ['mistakes', 'navMistakes'], ['profile', 'navProfile']];
+const NAV = [['home', 'navHome'], ['words', 'navWords'], ['grammar', 'navGrammar'], ['progress', 'navProgress'], ['mistakes', 'navMistakes'], ['profile', 'navProfile']];
 
 let current = null;     // { name, mod }
 let params = {};        // in-memory params for the next screen (not in the hash)

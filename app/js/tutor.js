@@ -85,6 +85,36 @@ Return JSON only:
   return askJSON(prompt, { tier: 'default' });
 }
 
+// ---- grammar topics ----
+// Explanation + exercises + speaking tasks for one ladder topic. Own wording, never copied from textbooks.
+export function grammarLesson({ id, title, level }) {
+  const ui = getLang();
+  const p = doc('profile') || {};
+  return askJSON(`You are an experienced English teacher for Ukrainian-speaking adults. Teach the grammar topic "${title}" (CEFR ${level}, topic id ${id}) to a learner whose level is ${levelOf()}.
+The learner works in IT (${p.role || 'developer with project manager skills'}); use work examples (team, code, meetings, clients) mixed with everyday life.
+Interface language: ${uiLang()}. ${langRule()} Write your own explanations and examples; do not copy textbook texts.
+
+Return JSON only:
+{"title": "topic name in ${uiLang()} with the English term, e.g. «Минулий простий час (Past Simple)»",
+ "idea": "the core idea in one or two simple sentences in ${uiLang()}",
+ "use": ["when we use it, 2-4 short points in ${uiLang()}"],
+ "forms": [{"label": "+", "en": "pattern and example"}, {"label": "−", "en": "..."}, {"label": "?", "en": "..."}] (or the key patterns of the topic if +/−/? does not fit),
+ "signals": ["typical signal words, in English"] or [],
+ "examples": [4 examples, each {"en": "...", "tr": "translation in ${uiLang()}"}],
+ "pitfall": {"wrong": "a typical mistake of Ukrainian speakers", "right": "the correct version", "why": "short reason in ${uiLang()}"},
+ "spoken": short explanation for a voice, 3-5 short sentences, as segments [{"lang": "${ui}", "text": "..."}, {"lang": "en", "text": "English piece"}]; every English word or example is its own "en" segment,
+ "exercises": [8 items, easy to harder: 4 of type "choice" {"type": "choice", "prompt": "sentence with ___", "options": [3-4 options], "answer": index, "explain": "why, one sentence in ${uiLang()}"} and 4 of type "gap" {"type": "gap", "prompt": "sentence with ___ (base verb or hint in brackets)", "answers": ["all acceptable answers, lowercase"], "explain": "..."}],
+ "speaking": [3 tasks for speaking practice, each {"task": "what to say, in ${uiLang()}, e.g. «Розкажіть, що ви робили вчора на роботі»", "sample": "a sample answer in English"}]}`, { tier: 'default' });
+}
+
+// Check a spoken/typed sentence for a grammar topic.
+export function grammarCheck({ title, task }, sentence) {
+  return askJSON(`A ${levelOf()} learner practises the grammar topic "${title}". Task: "${task}".
+The learner said (speech recognition, IGNORE punctuation and capitals): "${sentence}"
+Check whether the sentence is correct and uses the topic correctly. ${langRule()}
+Return JSON only: {"ok": true|false, "corrected": "corrected sentence if not ok, else null", "comment": "one or two short warm sentences in ${uiLang()} to be said aloud: praise, or what is wrong and why"}`, { tier: 'quick' });
+}
+
 // One emoji per word for the word cards (a picture that helps to remember).
 export function emojiFor(items) {
   return askJSON(`For each English word or phrase choose ONE emoji that best pictures its meaning, so it helps a learner remember it. If nothing fits, use a neutral but related one (e.g. 💬 for phrases, 🧠 for abstract words).

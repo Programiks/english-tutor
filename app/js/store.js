@@ -4,7 +4,7 @@ import { caps, capReady } from './caps.js';
 
 const LS_KEY = 'tutor.v1';
 export const DOCS = ['settings', 'profile', 'stats', 'state'];
-export const LISTS = ['words', 'mistakes', 'lessons', 'tests', 'interviews', 'answers'];
+export const LISTS = ['words', 'mistakes', 'lessons', 'tests', 'interviews', 'answers', 'grammar'];
 
 const blank = () => ({ docs: Object.fromEntries(DOCS.map(d => [d, {}])), lists: Object.fromEntries(LISTS.map(l => [l, {}])) });
 let mem = blank();
