@@ -29,6 +29,9 @@ function answer(p) {
   if (p.includes('Translate into')) return { tr: 'Привіт, я Емма з HR-команди. Дякую, що приєдналися! Розкажіть трохи про себе?' };
   if (p.includes('needs ideas')) return { hints: [{ en: 'I\'m a developer with five years of experience.', tr: 'Я розробник з п\'ятирічним досвідом.' }, { en: 'I work with React and AI tools.', tr: 'Я працюю з React та AI-інструментами.' }] };
   if (p.includes('dictionary form')) return { en: (p.match(/phrase "([^"]+)"/) || [])[1] || 'word', tr: 'приєднатися', example: 'Thanks for joining the call.' };
+  if (p.includes('vocabulary set')) return { words: Array.from({ length: 20 }, (_, i) => ({ en: 'term ' + (i + 1), tr: 'термін ' + (i + 1), example: 'We discussed term ' + (i + 1) + ' at the stand-up.' })) };
+  if (p.includes('most common meaning')) { const items = (p.match(/Items: (.*)\n/) || [])[1]?.split(' | ') || []; return { words: items.map(en => ({ en, tr: 'переклад: ' + en, example: 'Example with ' + en + '.' })) }; }
+  if (p.includes('wrote a sentence')) return /\bwent\b|\bhave\b/i.test(p) ? { ok: true, corrected: '', comment: 'Чудово, слово вжито правильно!' } : { ok: false, corrected: 'I have joined the team.', comment: 'Потрібен допоміжний дієслово have.' };
   if (p.includes('role-play card')) return { title: ['Ремонт ноутбука', 'Laptop repair'], who: { name: 'Sam', role: 'repair shop technician' }, look: 'ben', goal: 'Explain a laptop problem', stages: ['greeting', 'describe the problem', 'price and time', 'agree'], words: ['screen', 'warranty'], it: false };
   return {};
 }

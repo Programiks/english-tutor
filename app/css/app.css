@@ -188,4 +188,19 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--deep)}
 .sumstats span{color:var(--muted)}
 .support{font-size:18px;font-weight:600;padding:14px 18px;border-radius:16px;background:var(--panel2)}
 
+/* dictionary & training */
+.setgrid{display:flex;flex-wrap:wrap;gap:8px}
+.setgrid .chip:disabled{opacity:.6}
+.wrow{display:flex;gap:12px;align-items:flex-start;padding:14px 16px}
+.wmain{flex:1;display:grid;gap:2px}
+.wact{display:flex;gap:4px;flex:none}
+.iconbtn{width:44px;height:44px;border-radius:12px;display:inline-grid;place-items:center;font-size:18px;color:var(--muted);vertical-align:middle}
+.iconbtn:hover{background:var(--panel);color:var(--ink)}
+.bar{height:8px;border-radius:4px;background:var(--panel);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .3s}
+.review{display:grid;gap:16px;justify-items:center;text-align:center;padding:32px 20px;min-height:320px;align-content:center}
+.review .front{font-family:var(--f-title);font-size:clamp(24px,4vw,34px);line-height:1.2}
+.review .back{font-size:22px;font-weight:700;color:var(--ok)}
+.review .sayrow{max-width:560px}
+
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

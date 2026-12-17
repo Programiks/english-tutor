@@ -119,6 +119,41 @@ Give its meaning in this context translated into ${uiLang()}, and a short exampl
 Return JSON only: {"en": "dictionary form of the word", "tr": "...", "example": "..."}`, { tier: 'quick' });
 }
 
+// ---- vocabulary ----
+const SET_TOPIC = {
+  interview: 'job interviews in IT: talking about yourself, experience, strengths, salary, questions to the company',
+  'dev-ai': 'software development and working with AI coding tools (prompts, code review of generated code, testing, debugging, deployment)',
+  pm: 'project management: planning, estimates, risks, stakeholders, Agile/Scrum, deadlines, prioritisation',
+  daily: 'everyday life: shopping, travel, cafes, health, small talk',
+};
+
+// Claude creates a theme set of 20 items for the learner's level.
+export function themeSet(setId, have) {
+  const lv = levelOf();
+  const itCtx = setId !== 'daily';
+  return askJSON(`Create a vocabulary set of 20 useful English words and phrases on the topic: ${SET_TOPIC[setId]}.
+Learner level: ${lv} (CEFR): choose items the learner should learn at ${lv} or slightly above, most useful first.
+Do not include any of these, the learner already has them: ${have.slice(0, 400).join(', ') || 'none'}.
+For each give a translation into ${uiLang()} and a short natural example sentence${itCtx ? ' in an IT work context' : ' from everyday life'}. ${langRule()}
+Return JSON only: {"words": [{"en": "...", "tr": "...", "example": "..."}]}`, { tier: 'quick' });
+}
+
+// Translation and an example for given items (frequency lists, verb sets).
+export function enrichWords(items, kind) {
+  const ex = kind === 'irregular' ? 'an example sentence using the past form' : kind === 'action' ? 'an example sentence about a result in a software project (CV / interview style)' : 'a short natural example sentence' + (doc('settings').goal === 'work' ? ', in a work context where natural' : '');
+  return askJSON(`Give the most common meaning of each English item translated into ${uiLang()}, and ${ex}. ${langRule()}
+Keep "en" exactly as given. Items: ${items.join(' | ')}
+Return JSON only: {"words": [{"en": "...", "tr": "...", "example": "..."}]}`, { tier: 'quick' });
+}
+
+// Check a learner's sentence with a word.
+export function checkSentence(word, sentence) {
+  const lv = levelOf();
+  return askJSON(`A ${lv} English learner wrote a sentence using "${word}": "${sentence}".
+Is the word used correctly and is the sentence grammatical (ignore punctuation and capitals)? ${langRule()}
+Return JSON only: {"ok": true|false, "corrected": "corrected sentence or the same", "comment": "one short line in ${uiLang()}: what is wrong, or a short praise"}`, { tier: 'quick' });
+}
+
 // A scenario card for «Своя ситуація».
 export function customCard(text) {
   return askJSON(`A learner described a situation for an English role-play (any language): "${text}".
