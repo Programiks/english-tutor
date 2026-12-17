@@ -1,0 +1,8 @@
+# Local Whisper for the listen skill (Python 3.12):
+#   py -3.12 -m venv .venv-whisper
+#   .venv-whisper\Scripts\python.exe -m pip install -r .claude\skills\listen\scripts\requirements-whisper.txt
+faster-whisper==1.2.1
+av<16              # PyAV 16+ breaks faster-whisper 1.2.1 (metadata_errors)
+# GPU (NVIDIA): needs a driver that supports CUDA 12 (version 525 or newer); without it the script uses the CPU.
+nvidia-cublas-cu12
+nvidia-cudnn-cu12==9.*
