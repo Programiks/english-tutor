@@ -10,6 +10,7 @@ import * as profile from './screens/profile.js';
 import * as pages from './screens/pages.js';
 import * as lesson from './screens/lesson.js';
 import { dictionary, review } from './screens/words.js';
+import * as test from './screens/test.js';
 
 // Local testing only: a fake window.claude on localhost with ?fake (the file is not published).
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.search.includes('fake')) await import('../dev/fake.js');
@@ -17,7 +18,7 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.search.incl
 const SCREENS = {
   start: onboarding, home, profile, lesson, words: dictionary, review,
   progress: pages.progress, mistakes: pages.mistakes, about: pages.about,
-  test: pages.soon, interview: pages.soon, answers: pages.soon,
+  test, interview: pages.soon, answers: pages.soon,
 };
 const NAV = [['home', 'navHome'], ['words', 'navWords'], ['progress', 'navProgress'], ['mistakes', 'navMistakes'], ['profile', 'navProfile']];
 

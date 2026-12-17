@@ -203,4 +203,19 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--deep)}
 .review .back{font-size:22px;font-weight:700;color:var(--ok)}
 .review .sayrow{max-width:560px}
 
+/* level test */
+.q{font-size:19px;font-weight:600;line-height:1.45}
+.gap{display:inline-block;min-width:70px;border-bottom:2px solid var(--ink);color:transparent}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.opts .chip{justify-content:flex-start}
+.qb{display:grid;gap:8px;padding-top:6px}
+.reading{display:grid;gap:10px;font-size:17px;line-height:1.6}
+.parts{margin:0;padding-inline-start:22px;display:grid;gap:6px}
+.cue{margin:0;padding-inline-start:20px;display:grid;gap:2px}
+.lvrow{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 5em;gap:12px;align-items:center}
+.lvbar{height:10px;border-radius:5px;background:var(--panel);overflow:hidden}
+.lvbar i{display:block;height:100%;background:var(--deep);border-radius:5px}
+.lvrow b{text-align:end}
+@media(max-width:480px){.lvrow{grid-template-columns:minmax(0,1fr) 4em}.lvbar{grid-column:1/-1;grid-row:2}}
+
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

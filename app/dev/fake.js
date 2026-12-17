@@ -32,6 +32,20 @@ function answer(p) {
   if (p.includes('vocabulary set')) return { words: Array.from({ length: 20 }, (_, i) => ({ en: 'term ' + (i + 1), tr: 'термін ' + (i + 1), example: 'We discussed term ' + (i + 1) + ' at the stand-up.' })) };
   if (p.includes('most common meaning')) { const items = (p.match(/Items: (.*)\n/) || [])[1]?.split(' | ') || []; return { words: items.map(en => ({ en, tr: 'переклад: ' + en, example: 'Example with ' + en + '.' })) }; }
   if (p.includes('wrote a sentence')) return /\bwent\b|\bhave\b/i.test(p) ? { ok: true, corrected: '', comment: 'Чудово, слово вжито правильно!' } : { ok: false, corrected: 'I have joined the team.', comment: 'Потрібен допоміжний дієслово have.' };
+  if (p.includes('placement test, 4 for each')) {
+    const items = [];
+    for (const level of ['A1', 'A2', 'B1', 'B2', 'C1']) {
+      items.push({ level, type: 'choice', prompt: `(${level}) She ___ to work every day.`, options: ['go', 'goes', 'going', 'gone'], answer: 1, answers: null, given: null, topic: 'present simple' });
+      items.push({ level, type: 'gap', prompt: `(${level}) I have lived here ___ 2019.`, options: null, answer: null, answers: ['since'], given: null, topic: 'for/since' });
+      items.push({ level, type: 'transform', prompt: `(${level}) It's a pity I didn't test it. WISH → I ___ it.`, given: 'WISH', options: null, answer: null, answers: ['wish i had tested'], topic: 'wish' });
+      items.push({ level, type: 'form', prompt: `(${level}) The release was a big ___.`, given: 'SUCCEED', options: null, answer: null, answers: ['success'], topic: 'word formation' });
+    }
+    return { items };
+  }
+  if (p.includes('listening fragments')) return { fragments: [1, 2, 3, 4].map(n => ({ kind: 'dialogue', lines: [{ speaker: 'A', text: `Fragment ${n}: the meeting moved to Friday.` }, { speaker: 'B', text: 'Great, thanks for telling me.' }], questions: [{ q: 'When is the meeting?', options: ['Monday', 'Friday', 'Today', 'Never'], answer: 1 }, { q: 'How does B feel?', options: ['Angry', 'Thankful', 'Sad', 'Bored'], answer: 1 }] })) };
+  if (p.includes('reading text')) return { title: 'Sprint update', text: 'Hi team,\nThe release moves to next Tuesday because QA found a bug in payments.\nPlease update your tickets by Friday.', questions: [0, 1, 2, 3].map(i => ({ q: 'Question ' + (i + 1) + '?', options: ['A', 'B', 'C', 'D'], answer: 0 })) };
+  if (p.includes('experienced examiner')) return { parts: { grammar: 'B1', listening: 'B1', reading: 'B2', writing: 'B1', speaking: 'B1' }, overall: 'B1',
+    strengths: [{ text: 'Добре структуровані відповіді.', example: 'First, I checked the logs' }], improve: [{ text: 'Плутаєте Past Simple і Present Perfect.', example: 'I have finished it yesterday', better: 'I finished it yesterday' }] };
   if (p.includes('role-play card')) return { title: ['Ремонт ноутбука', 'Laptop repair'], who: { name: 'Sam', role: 'repair shop technician' }, look: 'ben', goal: 'Explain a laptop problem', stages: ['greeting', 'describe the problem', 'price and time', 'agree'], words: ['screen', 'warranty'], it: false };
   return {};
 }

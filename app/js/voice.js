@@ -31,6 +31,15 @@ export async function speak(text, { look, slow } = {}) {
   try { await t.speak(String(text).slice(0, 2000), opts); return true; }
   catch (e) { return e?.code || false; }
 }
+// Several speakers as one reading (listening test): lines [{speaker:'A'|'B', text}].
+export async function speakLines(lines) {
+  const t = caps.tts;
+  if (!t || !lines?.length) return false;
+  hookTts(t);
+  const v = { A: 'airy', B: 'rounded' };
+  try { await t.speak(lines.map(l => ({ text: String(l.text).slice(0, 2000), voice: v[l.speaker] || 'airy', language: 'en' }))); return true; }
+  catch (e) { return e?.code || false; }
+}
 export function stopSpeak() { try { caps.tts?.stop(); } catch {} }
 
 // ---- microphone ----
