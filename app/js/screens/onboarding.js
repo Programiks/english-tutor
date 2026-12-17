@@ -1,6 +1,6 @@
 // First run: level, goal, microphone check. Fits 1280x800 without scrolling.
 import { t } from '../i18n.js';
-import { capReady } from '../caps.js';
+import { micReady, startMic as startDictation, stopMic as stopDictation, isListening } from '../voice.js';
 import { doc, setDoc } from '../store.js';
 import { $, $$, esc } from '../ui.js';
 import { heroArt } from '../art.js';
@@ -55,14 +55,7 @@ export function render(root) {
   $('#startBtn', root).addEventListener('click', () => finish(root));
   sync(root);
   curRoot = root;
-  capReady('dictation').then(d => {
-    if (d && d !== dict) {
-      d.onPartial?.(({ text }) => { if (text && st.mic === 'listening' && curRoot) { st.heard = text; sync(curRoot); } });
-      d.onFinal?.(({ text }) => { if (text && st.mic === 'listening' && curRoot) { st.heard = text.trim(); st.mic = 'ok'; sync(curRoot); stopMic(); } });
-    }
-    dict = d;
-    if (curRoot === root) sync(root);
-  });
+  micReady().then(d => { dict = d; if (curRoot === root) sync(root); });
 }
 let curRoot = null;
 
@@ -85,16 +78,19 @@ function sync(root) {
 
 function startMic(root) {
   if (!dict) return;
-  st.heard = ''; st.mic = 'listening'; sync(root);
-  let p;
-  try { p = dict.start({ language: 'en' }); } catch (e) { p = Promise.reject(e); }
-  p.catch(e => { st.mic = e?.code === 'not_granted' ? 'denied' : null; sync(root); });
+  if (isListening()) { stopMic(); return; }
+  st.heard = ''; st.mic = 'listening';
+  startDictation({
+    onText: txt => { if (txt && curRoot) { st.heard = txt; st.mic = 'ok'; sync(curRoot); } },
+    onState: state => { if (state === 'idle' && st.mic === 'listening' && curRoot) { st.mic = st.heard ? 'ok' : null; sync(curRoot); } },
+  }).catch(e => { st.mic = e?.code === 'not_granted' ? 'denied' : null; if (curRoot) sync(curRoot); });
+  sync(root);
   clearTimeout(micTimer);
-  micTimer = setTimeout(stopMic, 7000);
+  micTimer = setTimeout(stopMic, 6000);
 }
 function stopMic() {
   clearTimeout(micTimer);
-  if (dict) dict.stop().catch(() => {});
+  if (isListening()) stopDictation();
   if (st.mic === 'listening') st.mic = st.heard ? 'ok' : null;
 }
 

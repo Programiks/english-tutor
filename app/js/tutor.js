@@ -1,0 +1,128 @@
+// Prompts to Claude for lessons. Every call passes the UI language and asks for JSON.
+import { askJSON } from './caps.js';
+import { getLang, LANG_NAME } from './i18n.js';
+import { doc, list } from './store.js';
+import { LADDER, LEVELS, CANDO } from './data.js';
+
+const uiLang = () => LANG_NAME[getLang()];
+const langRule = () => getLang() === 'uk'
+  ? 'Write every explanation, translation and hint in Ukrainian (українська мова). Never use Russian words or Russian spelling.'
+  : 'Write every explanation, translation and hint in English.';
+
+export function profileText() {
+  const p = doc('profile');
+  const parts = [
+    `Role: ${p.role || 'Middle developer who codes with AI tools, with Project Manager skills'}`,
+    p.stack && `Stack and tools: ${p.stack}`,
+    p.years != null && p.years !== '' && `Years of experience: ${p.years}`,
+    ...(p.projects || []).filter(Boolean).map((x, i) => `Project ${i + 1}: ${x}`),
+    p.about && `About: ${p.about.slice(0, 1500)}`,
+  ].filter(Boolean);
+  return parts.join('\n');
+}
+
+export function frequentMistakes(n = 5) {
+  return list('mistakes').sort((a, b) => (b.count || 0) - (a.count || 0)).slice(0, n).map(m => `"${m.wrong}" → "${m.right}" (${m.topic || 'other'})`);
+}
+
+const levelOf = () => doc('settings').level || 'A2';
+// Grammar of the learner's level and the next one.
+function grammarFocus(card) {
+  const lv = levelOf();
+  const key = lv === 'A1' ? 'A2' : lv === 'C1' ? 'B2' : lv;
+  const ids = card.grammar?.[key] || [];
+  const all = Object.fromEntries(LEVELS.flatMap(l => LADDER[l]));
+  return ids.map(id => all[id]).filter(Boolean);
+}
+const transcript = msgs => msgs.filter(m => m.text).map(m => `${m.role === 'tutor' ? 'TUTOR' : 'LEARNER'}: ${m.text}`).join('\n');
+
+// One tutor turn. first=true starts the conversation.
+export function tutorTurn({ card, msgs, reviewWords, isIt, first }) {
+  const lv = levelOf();
+  const prompt = `You are role-playing for an English speaking lesson.
+Character: ${card.who.name}, ${card.who.role}.
+Scenario goal: ${card.goal}.
+Stages, in order: ${card.stages.map((s, i) => `${i}) ${s}`).join('; ')}.
+${card.variation ? `Twist for this lesson: ${card.variation}.` : ''}
+Learner level: ${lv} (CEFR). Use vocabulary and grammar for ${lv}, gently stretching to the next level. Grammar to give chances for: ${grammarFocus(card).join('; ') || 'any'}.
+Words the learner is reviewing — weave 2-3 of them naturally into your lines over the conversation and ask questions that invite the learner to use them: ${reviewWords.join(', ') || 'none'}.
+Scenario key words: ${card.words.join(', ')}.
+${isIt ? `Learner profile (use it for realistic questions, like a real interview for this role):\n${profileText()}` : ''}
+${frequentMistakes().length ? `Learner's frequent mistakes — ask questions where they can practise the correct form: ${frequentMistakes().join('; ')}` : ''}
+Rules: stay in role as a real person; never discuss the learner's mistakes; each reply is 1-2 short sentences and ALWAYS ends with a question; sound natural and friendly.
+${first ? 'Start the conversation now with your first line.' : `Conversation so far:\n${transcript(msgs)}\nWrite your next line.`}
+Return JSON only: {"reply": "your line in English", "stage": <index of the stage you are in after this line>, "done": <true only when all stages are covered and you have wrapped up the conversation>${first ? `, "goal": "the lesson goal in one short line in ${uiLang()}"` : ''}}.
+${first ? langRule() : ''}`;
+  return askJSON(prompt, { tier: 'quick' });
+}
+
+// Breakdown of one learner phrase.
+export function analyze({ text, card, msgs, reviewWords, isIt }) {
+  const lv = levelOf();
+  const ladder = LEVELS.map(l => `${l}: ${LADDER[l].map(([id, t]) => `${id}=${t}`).join(', ')}`).join('\n');
+  const last = [...msgs].reverse().find(m => m.role === 'tutor')?.text || '';
+  const prompt = `You are an expert English teacher checking one phrase of a ${lv} learner in a spoken role-play.
+Situation: ${card.who.role}; goal: ${card.goal}.
+The tutor just asked: "${last}"
+The learner said (from speech recognition, so IGNORE punctuation, capital letters and missing commas): "${text}"
+Interface language for explanations: ${uiLang()}. ${langRule()}
+
+Rules:
+- Correct only real mistakes: grammar, wrong word, word order. At most 3, the most important first. If the phrase is acceptable spoken English, it has no mistakes.
+- "from" must be an exact piece copied from the learner's phrase, "to" the replacement, so they can be highlighted.
+- "why": one short sentence in ${uiLang()} explaining the rule, with an example of the logic, e.g. for Ukrainian: «Yesterday означає „вчора", це минулий час, тому go змінюється на went (Past Simple)».
+- "topic": the id of the matching grammar topic from this ladder (or "other"):
+${ladder}
+- If the learner spoke Ukrainian or Russian (fully or mostly), set "native": true and give "english": how to say it in English at ${lv} level. Do not scold.
+- "natural": only if there is a noticeably more natural way to say it, else null.
+- "used": which of these review words/phrases the learner used correctly (exact items from the list): ${reviewWords.join(', ') || 'none'}.
+${isIt ? '- "interviewer": how this answer sounds to an interviewer: "verdict" one short line in ' + uiLang() + ' (to the point? concrete enough — numbers, result?), "stronger": a short stronger version in English. Max two lines total.' : '- "interviewer": null'}
+
+Return JSON only:
+{"ok": true|false, "praise": "if ok: a short warm praise in ${uiLang()}, else null", "native": false, "english": null, "original": "learner phrase as given", "corrected": "full corrected phrase", "fixes": [{"from": "...", "to": "...", "why": "...", "topic": "..."}], "natural": null, "used": [], "interviewer": null}`;
+  return askJSON(prompt, { tier: 'default' });
+}
+
+// End-of-lesson summary.
+export function summarize({ card, msgs, mistakes }) {
+  const lv = levelOf();
+  const can = (CANDO[lv] || []).map((c, i) => `${i}) ${c[1]}`).join('; ');
+  const prompt = `Summarise an English speaking lesson for a ${lv} learner. ${langRule()}
+Situation: ${card.who.role}; goal: ${card.goal}.
+Conversation:
+${transcript(msgs)}
+Mistakes found during the lesson: ${mistakes.map(m => `"${m.from}" → "${m.to}" (${m.topic})`).join('; ') || 'none'}
+Can-do statements of level ${lv}: ${can}
+
+Return JSON only:
+{"main": {"wrong": "the most important mistake as said", "right": "corrected", "rule": "the rule in one or two sentences in ${uiLang()}"} or null if there were no mistakes,
+ "useful": [3 to 5 useful English phrases from this lesson worth learning, each {"en": "...", "tr": "translation in ${uiLang()}", "example": "a short example sentence"}],
+ "support": "one warm, specific sentence of encouragement in ${uiLang()}",
+ "cando": [indices of can-do statements the learner clearly demonstrated in this conversation]}`;
+  return askJSON(prompt, { tier: 'default' });
+}
+
+// Translation of a tutor line, or a hint with possible answers.
+export function translateLine(text) {
+  return askJSON(`Translate into ${uiLang()} naturally. ${langRule()}\nText: "${text}"\nReturn JSON only: {"tr": "..."}`, { tier: 'quick' });
+}
+export function hintFor({ card, msgs }) {
+  const lv = levelOf();
+  return askJSON(`A ${lv} English learner is in a role-play (${card.who.role}; goal: ${card.goal}) and needs ideas for answering the last line.
+Conversation:\n${transcript(msgs.slice(-6))}
+Give 2 possible answers in simple ${lv} English the learner could say, each with a translation into ${uiLang()}. ${langRule()}
+Return JSON only: {"hints": [{"en": "...", "tr": "..."}]}`, { tier: 'quick' });
+}
+export function wordInfo(word, sentence) {
+  return askJSON(`English word or phrase "${word}" in the sentence "${sentence}".
+Give its meaning in this context translated into ${uiLang()}, and a short example sentence${doc('settings').goal === 'work' ? ' in an IT work context' : ''}. ${langRule()}
+Return JSON only: {"en": "dictionary form of the word", "tr": "...", "example": "..."}`, { tier: 'quick' });
+}
+
+// A scenario card for «Своя ситуація».
+export function customCard(text) {
+  return askJSON(`A learner described a situation for an English role-play (any language): "${text}".
+Create a role-play card. Return JSON only:
+{"title": ["short title in Ukrainian", "short title in English"], "who": {"name": "an English first name", "role": "who the character is"}, "look": one of "emma","daniel","olivia","marcus","robert","lily","sophie","james","chloe","patel","ben",
+ "goal": "what the learner practises, in English", "stages": ["4 stages of the conversation"], "words": ["10 key words or phrases"], "it": true if it is about work in IT}`, { tier: 'default' });
+}

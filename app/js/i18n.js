@@ -26,7 +26,7 @@ const S = {
 
     // home
     hello: 'Вітаю!', helloBack: 'З поверненням!',
-    statStreak: 'днів поспіль', statLessons: 'уроків', statLearned: 'слів вивчено', statInDict: 'слів у словнику', statLevel: 'рівень',
+    statStreak: 'серія днів', statLessons: 'уроки', statLearned: 'вивчені слова', statInDict: 'у словнику', statLevel: 'рівень',
     firstInvite: 'Почніть перший урок: 10 хвилин розмови, і програма вже знатиме, що вам тренувати.',
     timeQ: 'Скільки у вас сьогодні часу?',
     time5: '5 хвилин', time20: '15–20 хвилин', time45: '45 хвилин і більше',
@@ -36,7 +36,7 @@ const S = {
     planNote: 'Краще 15 хвилин щодня, ніж 2 години раз на тиждень',
     start: 'Почати',
     wordsToday: 'Слова на сьогодні',
-    wordsDue: '{n} слів пора повторити',
+    wordsDue: 'Пора повторити: {n}',
     wordsNone: 'Сьогодні повторювати нічого. Додайте слова з уроків або тематичних наборів.',
     wordsBtn: 'Повторити слова',
     groupIt: 'IT і кар\'єра', groupLife: 'Повсякденне',
@@ -75,7 +75,7 @@ const S = {
 
     // summary
     summaryTitle: 'Підсумок уроку',
-    sumPhrases: 'фраз сказано', sumClean: 'без помилок',
+    sumPhrases: 'усього фраз', sumClean: 'без помилок',
     sumMainMistake: 'Головна помилка уроку',
     sumUseful: 'Корисні фрази (додано до словника)',
     sumUsedWords: 'Слова зі словника, які ви вжили',
@@ -87,7 +87,7 @@ const S = {
     addWordPh: 'Слово або фраза англійською',
     sets: 'Тематичні набори',
     setAdd: 'Додати набір',
-    setAdded: 'Додано {n} слів',
+    setAdded: 'Додано слів: {n}',
     search: 'Пошук',
     filterAll: 'Усі',
     nextReview: 'Наступне повторення: {date}',
@@ -190,7 +190,7 @@ const S = {
     obNeedLevel: 'Choose a level or take the test',
 
     hello: 'Hello!', helloBack: 'Welcome back!',
-    statStreak: 'days in a row', statLessons: 'lessons', statLearned: 'words learned', statInDict: 'words in dictionary', statLevel: 'level',
+    statStreak: 'day streak', statLessons: 'lessons', statLearned: 'words learned', statInDict: 'in dictionary', statLevel: 'level',
     firstInvite: 'Start your first lesson: 10 minutes of conversation, and the app will know what to practise with you.',
     timeQ: 'How much time do you have today?',
     time5: '5 minutes', time20: '15–20 minutes', time45: '45 minutes or more',
@@ -200,7 +200,7 @@ const S = {
     planNote: 'Better 15 minutes every day than 2 hours once a week',
     start: 'Start',
     wordsToday: 'Today\'s words',
-    wordsDue: '{n} words to review',
+    wordsDue: 'To review: {n}',
     wordsNone: 'Nothing to review today. Add words from lessons or theme sets.',
     wordsBtn: 'Review words',
     groupIt: 'IT and career', groupLife: 'Everyday life',
@@ -247,7 +247,7 @@ const S = {
     addWordPh: 'Word or phrase in English',
     sets: 'Theme sets',
     setAdd: 'Add set',
-    setAdded: '{n} words added',
+    setAdded: 'Words added: {n}',
     search: 'Search',
     filterAll: 'All',
     nextReview: 'Next review: {date}',
