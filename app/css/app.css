@@ -206,11 +206,24 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--deep)}
 .review .front{font-family:var(--f-title);font-size:clamp(24px,4vw,34px);line-height:1.2}
 .review .back{font-size:22px;font-weight:700;color:var(--ok)}
 .review .sayrow{max-width:560px}
-.flip{width:min(100%,460px);display:grid;gap:0;border-radius:18px;box-shadow:0 1px 0 var(--line),0 8px 24px rgb(0 0 0/.08);background:var(--panel);overflow:hidden}
-.flip .face{padding:28px 18px;display:grid;gap:8px;justify-items:center}
-.flip .face.back{background:var(--card);border-top:2px dashed var(--line)}
-.flip .front,.flip .back{margin:0}
-.flip>.btn{border-radius:0;width:100%}
+.flip{width:min(100%,460px);display:grid;border-radius:24px;overflow:hidden;color:#0e2a33;box-shadow:0 14px 34px rgb(14 74 90/.22);position:relative}
+.flip::before{content:"";position:absolute;inset:auto -40px -60px auto;width:180px;height:180px;border-radius:50%;background:rgb(255 255 255/.35);pointer-events:none}
+.flip::after{content:"";position:absolute;inset:-50px auto auto -30px;width:120px;height:120px;border-radius:50%;background:rgb(255 255 255/.25);pointer-events:none}
+.flip.t1{background:linear-gradient(135deg,#ffd9c7,#ffb199)}
+.flip.t2{background:linear-gradient(135deg,#c9f2e7,#8fe0cf)}
+.flip.t3{background:linear-gradient(135deg,#fff1b8,#ffd56b)}
+.flip.t4{background:linear-gradient(135deg,#d9e4ff,#a9c1ff)}
+.flip.t5{background:linear-gradient(135deg,#f6d5ff,#e0a8f5)}
+.flip.t6{background:linear-gradient(135deg,#d4f7c5,#a6e88f)}
+.flip .face{padding:26px 18px 22px;display:grid;gap:8px;justify-items:center;position:relative;z-index:1}
+.flip .face.back{background:rgb(255 255 255/.82);border-top:2px dashed rgb(14 42 51/.2)}
+.flip .front,.flip .back{margin:0;color:#0e2a33}
+.flip .back{color:#11694a}
+.flip .muted{color:#3d5a63}
+.flip .iconbtn{color:#0e2a33}
+.flip .pic{font-size:64px;line-height:1;filter:drop-shadow(0 4px 8px rgb(0 0 0/.15))}
+.flip .ghostpic{font-size:40px;opacity:.5}
+.flip>.btn{border-radius:0;width:100%;position:relative;z-index:1;background:#0e4a5a;color:#fff}
 .grade{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(100%,460px)}
 .grade .yes{background:var(--ok);color:#fff}
 .grade .no{background:var(--accent);color:#fff}

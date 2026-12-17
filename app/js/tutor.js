@@ -85,6 +85,13 @@ Return JSON only:
   return askJSON(prompt, { tier: 'default' });
 }
 
+// One emoji per word for the word cards (a picture that helps to remember).
+export function emojiFor(items) {
+  return askJSON(`For each English word or phrase choose ONE emoji that best pictures its meaning, so it helps a learner remember it. If nothing fits, use a neutral but related one (e.g. 💬 for phrases, 🧠 for abstract words).
+Items: ${items.join(' | ')}
+Return JSON only: {"items": [{"en": "exactly as given", "emoji": "🙂"}]}`, { tier: 'quick' });
+}
+
 // «Робота над помилками»: a new sentence of the learner on the same pattern.
 export function drillCheck({ wrong, right, why }, sentence) {
   return askJSON(`A ${levelOf()} English learner is practising a pattern after a mistake.

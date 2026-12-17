@@ -4,7 +4,7 @@ import { doc, list, item, delItem, putItem } from '../store.js';
 import { $, esc, today, daysBetween, toast, confirmBox } from '../ui.js';
 import { SETS, IRREGULAR, PHRASAL, ACTION_VERBS } from '../data.js';
 import { addWord, wordId, todayQueue, grade, markActive } from '../srs.js';
-import { wordInfo, themeSet, enrichWords, checkSentence } from '../tutor.js';
+import { wordInfo, themeSet, enrichWords, checkSentence, emojiFor } from '../tutor.js';
 import { speak, hasVoice, hasMic, micReady, startMic, stopMic, isListening } from '../voice.js';
 import { go } from '../app.js';
 
@@ -145,10 +145,25 @@ export const review = {
     R = { queue: q, i: 0, reveal: false, said: '', check: null, then: params.then || null, ok: 0 };
     micReady().then(() => drawReview());
     drawReview();
+    addPictures(q);
   },
   update() { drawReview(); },
   leave() { if (isListening()) stopMic(); root = null; },
 };
+
+// Pictures for the cards: one quick request for all words of the session that have none.
+async function addPictures(ids) {
+  const need = ids.map(id => item('words', id)).filter(w => w && !w.emoji).slice(0, 40);
+  if (!need.length) return;
+  try {
+    const got = (await emojiFor(need.map(w => w.en))).items || [];
+    const by = new Map(got.map(x => [String(x.en).toLowerCase(), x.emoji]));
+    for (const w of need) { const e = by.get(w.en.toLowerCase()); if (e && [...e].length <= 4) putItem('words', w.id, { ...item('words', w.id), emoji: e }); }
+    if (root && R) drawReview();
+  } catch { /* cards work without pictures */ }
+}
+const TINTS = ['t1', 't2', 't3', 't4', 't5', 't6'];
+const tintOf = id => TINTS[[...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % TINTS.length];
 
 // Exercise type rotates; falls back when the mic or Claude is missing.
 function kindFor(i) {
@@ -178,8 +193,8 @@ function drawReview() {
   const sayBtn = hasVoice() ? `<button type="button" class="iconbtn" data-act="say" aria-label="${esc(t('listen'))}" title="${esc(t('listen'))}">▶</button>` : '';
   const answer = (front, back, hintKey) => `
     <p class="small muted">${esc(t(hintKey))}</p>
-    <div class="flip${R.reveal ? ' open' : ''}">
-      <div class="face">${front}</div>
+    <div class="flip ${tintOf(w.id)}${R.reveal ? ' open' : ''}">
+      <div class="face">${w.emoji ? `<span class="pic" aria-hidden="true">${esc(w.emoji)}</span>` : `<span class="pic ghostpic" aria-hidden="true">✦</span>`}${front}</div>
       ${R.reveal ? `<div class="face back">${back}${w.example ? `<p class="muted small">${esc(w.example)}</p>` : ''}</div>` : `<button type="button" class="btn big" id="show">↻ ${esc(t('tapToFlip'))}</button>`}
     </div>
     ${R.reveal ? `<p><b>${esc(t('cardQuestion'))}</b></p>
