@@ -1,0 +1,22 @@
+# Secrets: ElevenLabs key for the listen skill
+.env
+.env.*
+
+# Transcripts the listen skill writes next to audio files
+*.m4a.txt
+*.m4a.json
+*.mp3.txt
+*.mp3.json
+*.wav.txt
+*.wav.json
+
+# Licensed textbooks never go here (they stay in D:\English)
+*.pdf
+
+# Editors and OS
+.idea/
+.vscode/
+Thumbs.db
+desktop.ini
+__pycache__/
+node_modules/
