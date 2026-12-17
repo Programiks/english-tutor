@@ -154,6 +154,56 @@ Is the word used correctly and is the sentence grammatical (ignore punctuation a
 Return JSON only: {"ok": true|false, "corrected": "corrected sentence or the same", "comment": "one short line in ${uiLang()}: what is wrong, or a short praise"}`, { tier: 'quick' });
 }
 
+// ---- mock interview ----
+const IV_TOPICS = {
+  hr: 'HR screening: "Tell me about yourself", why you are looking for a job, strengths and weaknesses, salary expectations, schedule and format, questions to the company',
+  tech: 'technical interview for a Middle developer who works with AI coding tools: your last project and your contribution, how you use AI tools and check generated code, debugging a hard bug, code review, testing, git, estimating tasks',
+  pm: 'PM skills and behavioural questions: a conflict in the team, a missed deadline, priorities when time is short, a difficult client, risks, Agile/Scrum, a failure and what it taught you',
+  mix: 'a mix of HR, technical (Middle developer with AI tools) and PM/behavioural questions',
+};
+export const IV_WHO = { hr: { name: 'Emma', role: 'HR recruiter', look: 'emma' }, tech: { name: 'Daniel', role: 'Tech lead', look: 'daniel' }, pm: { name: 'Olivia', role: 'Head of Delivery', look: 'olivia' }, mix: { name: 'Daniel', role: 'Engineering manager', look: 'daniel' } };
+
+// Next interviewer line: a new question, one follow-up, or the closing line.
+export function interviewTurn({ format, total, asked, msgs }) {
+  const who = IV_WHO[format];
+  const prompt = `You are ${who.name}, ${who.role}, running a realistic job interview in English.
+Format: ${IV_TOPICS[format]}. Ask ${total} main questions in total, one at a time; these topics must come up.
+Candidate profile (make questions specific to it, like a real interview for this role):
+${profileText()}
+Candidate's English level: ${levelOf()}. Speak naturally but clearly.
+Rules: no feedback on language during the interview; react briefly and naturally (a few words) and then ask. You may ask ONE short follow-up question after an answer when it is vague or lacks results or numbers, but not after every answer.
+Main questions asked so far: ${asked}.
+${msgs.length ? `Interview so far:\n${transcript(msgs)}` : 'Start: greet the candidate in one sentence and ask the first question.'}
+${asked >= total ? 'All main questions are done: thank the candidate and close the interview in one or two sentences, with no question.' : ''}
+Return JSON only: {"say": "your line in English", "kind": "question"|"followup"|"end"}`;
+  return askJSON(prompt, { tier: 'quick' });
+}
+
+// Evaluation after the interview.
+export function interviewEval({ format, msgs }) {
+  const qa = [];
+  msgs.forEach((m, i) => { if (m.role === 'me') { const q = [...msgs.slice(0, i)].reverse().find(x => x.role === 'tutor'); qa.push({ q: q?.text || '', a: m.text }); } });
+  const prompt = `Evaluate a candidate's answers in a mock job interview (${IV_TOPICS[format]}). Candidate level: ${levelOf()}. ${langRule()}
+Answers come from speech recognition: ignore punctuation and capitals.
+${qa.map((x, i) => `Q${i + 1}: ${x.q}\nA${i + 1}: ${x.a}`).join('\n\n')}
+
+For each answer assess language (grammar, vocabulary, coherence) and content (relevant? structure situation → task → action → result? specifics and numbers?) and write a stronger version in natural English at about ${levelOf()} or slightly above, keeping the candidate's facts.
+Return JSON only:
+{"answers": [{"q": "question", "a": "answer", "language": "one or two lines in ${uiLang()}", "content": "one or two lines in ${uiLang()}", "stronger": "stronger answer in English"}],
+ "tips": [exactly 3 main pieces of advice in ${uiLang()}],
+ "useful": [3 to 5 useful English phrases for such interviews, each {"en": "...", "tr": "translation in ${uiLang()}", "example": "..."}]}`;
+  return askJSON(prompt, { tier: 'default' });
+}
+
+// Compare a practice answer with the saved best version.
+export function compareAnswer({ q, saved, answer }) {
+  return askJSON(`Interview question: "${q}"
+The candidate's saved best answer: """${saved}"""
+Now the candidate answered (speech recognition, ignore punctuation): """${answer}"""
+Compare: what key points are missing, what is better or worse, and language mistakes if any. Be brief and encouraging. ${langRule()}
+Return JSON only: {"verdict": "one line in ${uiLang()}", "missing": ["key points from the saved answer that were missed, in ${uiLang()}"], "fixes": [{"from": "...", "to": "..."}]}`, { tier: 'quick' });
+}
+
 // A scenario card for «Своя ситуація».
 export function customCard(text) {
   return askJSON(`A learner described a situation for an English role-play (any language): "${text}".

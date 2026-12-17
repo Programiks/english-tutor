@@ -69,7 +69,7 @@ export function render(root) {
   <section class="band panel">
     <div class="wrap mock">
       <div><h2>${esc(t('mockTitle'))}</h2><p class="muted" style="margin-top:6px">${esc([t('fmtHr'), t('fmtTech'), t('fmtPm')].join(' · '))}</p></div>
-      <div class="row"><button type="button" class="btn big accent" data-go="interview">${esc(t('mockBtn'))}</button><button type="button" class="link" data-go="test">${esc(t('testLink'))}</button></div>
+      <div class="row"><button type="button" class="btn big accent" data-go="interview">${esc(t('mockBtn'))}</button><button type="button" class="link" data-go="answers">${esc(t('answersTitle'))}</button><button type="button" class="link" data-go="test">${esc(t('testLink'))}</button></div>
     </div>
   </section>`;
 

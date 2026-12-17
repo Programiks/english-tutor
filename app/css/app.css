@@ -203,6 +203,9 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--deep)}
 .review .back{font-size:22px;font-weight:700;color:var(--ok)}
 .review .sayrow{max-width:560px}
 
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.page>.dock{position:static;border-radius:var(--r,18px)}
+
 /* level test */
 .q{font-size:19px;font-weight:600;line-height:1.45}
 .gap{display:inline-block;min-width:70px;border-bottom:2px solid var(--ink);color:transparent}

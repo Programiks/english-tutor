@@ -46,6 +46,13 @@ function answer(p) {
   if (p.includes('reading text')) return { title: 'Sprint update', text: 'Hi team,\nThe release moves to next Tuesday because QA found a bug in payments.\nPlease update your tickets by Friday.', questions: [0, 1, 2, 3].map(i => ({ q: 'Question ' + (i + 1) + '?', options: ['A', 'B', 'C', 'D'], answer: 0 })) };
   if (p.includes('experienced examiner')) return { parts: { grammar: 'B1', listening: 'B1', reading: 'B2', writing: 'B1', speaking: 'B1' }, overall: 'B1',
     strengths: [{ text: 'Добре структуровані відповіді.', example: 'First, I checked the logs' }], improve: [{ text: 'Плутаєте Past Simple і Present Perfect.', example: 'I have finished it yesterday', better: 'I finished it yesterday' }] };
+  if (p.includes('running a realistic job interview')) {
+    const n = Number((p.match(/Main questions asked so far: (\d+)/) || [])[1] || 0);
+    if (p.includes('All main questions are done')) return { say: 'Thank you for your time. We will get back to you soon.', kind: 'end' };
+    return { say: n ? `Good. Question ${n + 1}: tell me about a hard bug you fixed.` : 'Hi, nice to meet you. Tell me about yourself.', kind: 'question' };
+  }
+  if (p.includes('Evaluate a candidate')) return { answers: [{ q: 'Tell me about yourself.', a: 'I am developer five years', language: 'Пропущено дієслово am/have been.', content: 'Бракує конкретики: проєкти, результат.', stronger: 'I have been a developer for five years, mostly building web apps with Python.' }], tips: ['Додавайте цифри.', 'Використовуйте STAR.', 'Закінчуйте результатом.'], useful: [{ en: 'I was responsible for', tr: 'я відповідав за', example: 'I was responsible for the API.' }] };
+  if (p.includes('saved best answer')) return { verdict: 'Непогано, але пропущено результат.', missing: ['п\'ять років досвіду'], fixes: [{ from: 'I am developer', to: 'I am a developer' }] };
   if (p.includes('role-play card')) return { title: ['Ремонт ноутбука', 'Laptop repair'], who: { name: 'Sam', role: 'repair shop technician' }, look: 'ben', goal: 'Explain a laptop problem', stages: ['greeting', 'describe the problem', 'price and time', 'agree'], words: ['screen', 'warranty'], it: false };
   return {};
 }
