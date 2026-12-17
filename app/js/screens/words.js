@@ -1,6 +1,6 @@
 // «Словник»: list, search, add, theme sets. «Слова на сьогодні»: spaced-repetition training.
 import { t, pick } from '../i18n.js';
-import { doc, list, item, delItem } from '../store.js';
+import { doc, list, item, delItem, putItem } from '../store.js';
 import { $, esc, today, daysBetween, toast, confirmBox } from '../ui.js';
 import { SETS, IRREGULAR, PHRASAL, ACTION_VERBS } from '../data.js';
 import { addWord, wordId, todayQueue, grade, markActive } from '../srs.js';
@@ -33,6 +33,11 @@ async function candidates(set) {
   if (set === 'business') return fresh(f.bsl.slice(START.bsl[lv] || 0)).slice(0, 20);
   // «Найуживаніші слова»: spoken list first, then the general list.
   return fresh([...f.spoken.slice(START.spoken[lv] || 0), ...f.ngsl.slice(START.ngsl[lv] || 0)]).slice(0, 20);
+}
+
+// Mark a word as known (no more reviews) or return it to reviews.
+function setLearned(w, on) {
+  putItem('words', w.id, on ? { ...w, learned: true, learnedOn: today(), known: true } : { ...w, learned: false, known: false, step: 0, due: today() });
 }
 
 // ---------- dictionary ----------
@@ -84,7 +89,7 @@ function row(w) {
   return `<div class="card wrow" data-id="${esc(w.id)}">
     <div class="wmain"><p><b>${esc(w.en)}</b> — ${w.tr ? esc(w.tr) : `<span class="muted">${esc(t('noTr'))}</span>`}</p>${w.example ? `<p class="small muted">${esc(w.example)}</p>` : ''}
       <p class="row" style="gap:8px;margin-top:4px"><span class="tag" style="margin:0">${esc(setTitle(w.set))}</span>${next}</p></div>
-    <div class="wact">${hasVoice() ? `<button type="button" class="iconbtn" data-act="say" aria-label="${esc(t('listen'))}" title="${esc(t('listen'))}">▶</button>` : ''}<button type="button" class="iconbtn" data-act="del" aria-label="${esc(t('del'))}" title="${esc(t('del'))}">×</button></div>
+    <div class="wact"><button type="button" class="iconbtn${w.learned ? ' on' : ''}" data-act="known" aria-label="${esc(w.learned ? t('unmarkKnown') : t('markKnown'))}" title="${esc(w.learned ? t('unmarkKnown') : t('markKnown'))}">✓</button>${hasVoice() ? `<button type="button" class="iconbtn" data-act="say" aria-label="${esc(t('listen'))}" title="${esc(t('listen'))}">▶</button>` : ''}<button type="button" class="iconbtn" data-act="del" aria-label="${esc(t('del'))}" title="${esc(t('del'))}">×</button></div>
   </div>`;
 }
 
@@ -93,6 +98,7 @@ async function onRow(e) {
   const id = b.closest('[data-id]').dataset.id, w = item('words', id);
   if (!w) return;
   if (b.dataset.act === 'say') speak(w.en);
+  if (b.dataset.act === 'known') { setLearned(w, !w.learned); toast(w.learned ? t('backToReview') : t('knowItDone')); draw(); }
   if (b.dataset.act === 'del' && await confirmBox(t('delConfirm', { w: w.en }), t('del'))) { delItem('words', id); draw(); }
 }
 
@@ -169,13 +175,18 @@ function drawReview() {
   const kind = kindFor(R.i);
   const pct = Math.round((R.i / total) * 100);
   let body = '';
-  const answer = (front, back) => `
-    <p class="front">${front}</p>
-    ${R.reveal ? `<p class="back">${back}</p>${w.example ? `<p class="muted">${esc(w.example)}</p>` : ''}
-      <div class="row" style="justify-content:center"><button class="btn accent big" data-g="1">${esc(t('remember'))}</button><button class="btn ghost big" data-g="0">${esc(t('forgot'))}</button></div>`
-      : `<button class="btn big" id="show">${esc(t('showAnswer'))}</button>`}`;
-  if (kind === 'card') body = answer(`${esc(w.en)} ${hasVoice() ? `<button class="iconbtn" data-act="say" aria-label="${esc(t('listen'))}">▶</button>` : ''}`, esc(w.tr || '—'));
-  if (kind === 'reverse') body = answer(esc(w.tr || w.example || '—'), `${esc(w.en)} ${hasVoice() ? `<button class="iconbtn" data-act="say" aria-label="${esc(t('listen'))}">▶</button>` : ''}`);
+  const sayBtn = hasVoice() ? `<button type="button" class="iconbtn" data-act="say" aria-label="${esc(t('listen'))}" title="${esc(t('listen'))}">▶</button>` : '';
+  const answer = (front, back, hintKey) => `
+    <p class="small muted">${esc(t(hintKey))}</p>
+    <div class="flip${R.reveal ? ' open' : ''}">
+      <div class="face">${front}</div>
+      ${R.reveal ? `<div class="face back">${back}${w.example ? `<p class="muted small">${esc(w.example)}</p>` : ''}</div>` : `<button type="button" class="btn big" id="show">↻ ${esc(t('tapToFlip'))}</button>`}
+    </div>
+    ${R.reveal ? `<p><b>${esc(t('cardQuestion'))}</b></p>
+      <div class="grade"><button class="btn big yes" data-g="1">✓ ${esc(t('remember'))}</button><button class="btn big no" data-g="0">✗ ${esc(t('forgot'))}</button></div>`
+      : `<button type="button" class="link" data-act="known">✓ ${esc(t('knowIt'))}</button>`}`;
+  if (kind === 'card') body = answer(`<p class="front">${esc(w.en)} ${sayBtn}</p>`, `<p class="back">${esc(w.tr || '—')}</p>`, 'cardHint');
+  if (kind === 'reverse') body = answer(`<p class="front">${esc(w.tr || w.example || '—')}</p>`, `<p class="back">${esc(w.en)} ${sayBtn}</p>`, 'cardHintRev');
   if (kind === 'say') {
     const listening = isListening();
     body = `<p class="small muted">${esc(t('sayAloud'))}</p><p class="front">${esc(w.tr || '—')}</p>
@@ -191,6 +202,7 @@ function drawReview() {
         <div class="row" style="justify-content:center">${R.check.err ? `<button class="btn ghost" data-g="1">${esc(t('remember'))}</button><button class="btn ghost" data-g="0">${esc(t('forgot'))}</button>` : `<button class="btn accent big" data-g="${R.check.ok ? 1 : 0}">${esc(t('next'))}</button>`}</div>`
         : `<form class="sayrow" id="sentForm"><input type="text" id="sent" placeholder="${esc(t('sentencePh'))}" aria-label="${esc(t('sentencePh'))}" value="${esc(R.sentence || '')}"><button class="btn" type="submit"${R.checking ? ' disabled' : ''}>${esc(R.checking ? t('thinking') : t('check'))}</button></form>`}`;
   }
+  if ((kind === 'say' || kind === 'sentence') && !R.reveal && !R.check) body += `<button type="button" class="link" data-act="known">✓ ${esc(t('knowIt'))}</button>`;
   root.innerHTML = `
   <section class="band"><div class="page">
     <div class="row" style="justify-content:space-between"><h1>${esc(t('wordsToday'))}</h1><span class="muted">${esc(t('ofN', { i: R.i + 1, n: total }))}</span></div>
@@ -217,6 +229,7 @@ function onReviewClick(e, w, kind) {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.g != null) return next(b.dataset.g === '1');
   if (b.dataset.act === 'say') return speak(w.en);
+  if (b.dataset.act === 'known') { setLearned(w, true); toast(t('knowItDone')); R.i++; R.reveal = false; R.said = ''; R.check = null; R.sentence = ''; return drawReview(); }
   if (b.id === 'show') { if (isListening()) stopMic(); R.reveal = true; return drawReview(); }
   if (b.id === 'again') { R.reveal = false; R.said = ''; return drawReview(); }
   if (b.id === 'mic') {

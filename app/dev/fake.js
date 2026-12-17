@@ -18,7 +18,7 @@ function answer(p) {
   if (p.includes('expert English teacher')) {
     const said = (p.match(/The learner said[^"]*"([^"]*)"/) || [])[1] || '';
     if (/yesterday i go/i.test(said)) return { ok: false, praise: null, native: false, english: null, original: said, corrected: said.replace(/go/i, 'went'),
-      fixes: [{ from: 'go', to: 'went', why: 'Yesterday означає „вчора“, це минулий час, тому go змінюється на went (Past Simple)', topic: 'a2-past' }], natural: null, used: [],
+      fixes: [{ from: 'go', to: 'went', why: 'Yesterday означає „вчора“, це минулий час, тому go змінюється на went (Past Simple)', topic: 'a2-past' }], serious: true, spoken: [{ lang: 'uk', text: 'Ви сказали' }, { lang: 'en', text: 'I go' }, { lang: 'uk', text: '. Правильно:' }, { lang: 'en', text: 'I went' }, { lang: 'uk', text: ', бо це минуле.' }], natural: null, used: [],
       interviewer: { verdict: 'По суті, але бракує конкретики: додайте результат або цифру.', stronger: 'Yesterday I went to a meetup and presented our AI code-review tool.' } };
     if (/привіт|я /i.test(said)) return { ok: false, native: true, english: 'Hi, I am a developer.', original: said, corrected: 'Hi, I am a developer.', fixes: [], used: [], interviewer: null };
     return { ok: true, praise: 'Чудово, природно звучить!', native: false, original: said, corrected: said, fixes: [], natural: 'I\'ve been working as a developer for five years.', used: [], interviewer: null };
@@ -52,6 +52,7 @@ function answer(p) {
     return { say: n ? `Good. Question ${n + 1}: tell me about a hard bug you fixed.` : 'Hi, nice to meet you. Tell me about yourself.', kind: 'question' };
   }
   if (p.includes('Evaluate a candidate')) return { answers: [{ q: 'Tell me about yourself.', a: 'I am developer five years', language: 'Пропущено дієслово am/have been.', content: 'Бракує конкретики: проєкти, результат.', stronger: 'I have been a developer for five years, mostly building web apps with Python.' }], tips: ['Додавайте цифри.', 'Використовуйте STAR.', 'Закінчуйте результатом.'], useful: [{ en: 'I was responsible for', tr: 'я відповідав за', example: 'I was responsible for the API.' }] };
+  if (p.includes('practising a pattern')) return /\bwent\b|\bsaw\b|\bmet\b/i.test(p.split('OWN new sentence')[1] || '') ? { ok: true, corrected: null, comment: 'Чудово, минулий час ужито правильно!' } : { ok: false, corrected: 'I went to the office yesterday.', comment: 'Тут потрібен минулий час.' };
   if (p.includes('saved best answer')) return { verdict: 'Непогано, але пропущено результат.', missing: ['п\'ять років досвіду'], fixes: [{ from: 'I am developer', to: 'I am a developer' }] };
   if (p.includes('role-play card')) return { title: ['Ремонт ноутбука', 'Laptop repair'], who: { name: 'Sam', role: 'repair shop technician' }, look: 'ben', goal: 'Explain a laptop problem', stages: ['greeting', 'describe the problem', 'price and time', 'agree'], words: ['screen', 'warranty'], it: false };
   return {};
@@ -60,7 +61,7 @@ function answer(p) {
 // tts
 let ttsListeners = [];
 const tts = {
-  async speak(text) { ttsListeners.forEach(f => f({ state: 'speaking' })); await wait(Math.min(3000, 40 * String(text).length)); ttsListeners.forEach(f => f({ state: 'idle', reason: 'completed' })); },
+  async speak(text) { window.__spoken = (window.__spoken || []).concat([Array.isArray(text) ? text.map(l => `[${l.language}] ${l.text}`).join(' ') : String(text)]); ttsListeners.forEach(f => f({ state: 'speaking' })); await wait(Math.min(1500, 20 * JSON.stringify(text).length)); ttsListeners.forEach(f => f({ state: 'idle', reason: 'completed' })); },
   stop() { ttsListeners.forEach(f => f({ state: 'idle', reason: 'viewer_stopped' })); },
   onState(f) { ttsListeners.push(f); },
 };

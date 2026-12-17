@@ -188,6 +188,10 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--deep)}
 .sumstats span{color:var(--muted)}
 .support{font-size:18px;font-weight:600;padding:14px 18px;border-radius:16px;background:var(--panel2)}
 
+/* working on a mistake */
+.coach{margin-top:8px;padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--accent) 10%,var(--card));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent);display:grid;gap:8px}
+.coachdone{margin-top:6px;font-size:14px}
+
 /* dictionary & training */
 .setgrid{display:flex;flex-wrap:wrap;gap:8px}
 .setgrid .chip:disabled{opacity:.6}
@@ -202,6 +206,15 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--deep)}
 .review .front{font-family:var(--f-title);font-size:clamp(24px,4vw,34px);line-height:1.2}
 .review .back{font-size:22px;font-weight:700;color:var(--ok)}
 .review .sayrow{max-width:560px}
+.flip{width:min(100%,460px);display:grid;gap:0;border-radius:18px;box-shadow:0 1px 0 var(--line),0 8px 24px rgb(0 0 0/.08);background:var(--panel);overflow:hidden}
+.flip .face{padding:28px 18px;display:grid;gap:8px;justify-items:center}
+.flip .face.back{background:var(--card);border-top:2px dashed var(--line)}
+.flip .front,.flip .back{margin:0}
+.flip>.btn{border-radius:0;width:100%}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(100%,460px)}
+.grade .yes{background:var(--ok);color:#fff}
+.grade .no{background:var(--accent);color:#fff}
+.iconbtn.on{color:var(--ok)}
 
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .page>.dock{position:static;border-radius:var(--r,18px)}

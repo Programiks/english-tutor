@@ -5,8 +5,9 @@ import { $, esc, today, toast } from '../ui.js';
 import { SCENARIOS, ladderTopic } from '../data.js';
 import { portrait } from '../art.js';
 import { todayQueue, grade, addWord, wordId, markActive } from '../srs.js';
-import { tutorTurn, analyze, summarize, translateLine, hintFor, wordInfo, customCard } from '../tutor.js';
-import { speak, stopSpeak, onSpeak, hasVoice, startMic, stopMic, isListening, micReady, isSpeaking } from '../voice.js';
+import { tutorTurn, analyze, summarize, translateLine, hintFor, wordInfo, customCard, drillCheck } from '../tutor.js';
+import { speak, speakParts, stopSpeak, onSpeak, hasVoice, startMic, stopMic, isListening, micReady, isSpeaking } from '../voice.js';
+import { createDock } from '../dock.js';
 import { go } from '../app.js';
 
 let L = null;          // current lesson (saved in doc state.lesson)
@@ -18,6 +19,8 @@ let pop = null;        // { msgId, word, info|null }
 let view = 'talk';     // talk | summary
 let summary = null;    // { data|null, err|null, stats }
 let offSpeak = null;
+let D = null;          // end-of-lesson mistake drill: { step: say|own|result, tries, said, res, busy }
+let drillDock = null;
 
 const newId = () => Math.random().toString(36).slice(2, 9);
 const cardOf = l => l.card || SCENARIOS.find(s => s.id === l.scenarioId);
@@ -39,7 +42,7 @@ export function render(r, params = {}) {
   offSpeak?.(); offSpeak = onSpeak(() => drawDock());
   micReady().then(() => drawDock());
 }
-export function leave() { stopSpeak(); if (isListening()) stopMic(); offSpeak?.(); offSpeak = null; root = null; }
+export function leave() { drillDock?.destroy(); drillDock = null; stopSpeak(); if (isListening()) stopMic(); offSpeak?.(); offSpeak = null; root = null; }
 export const keepParams = () => ({});
 export function update() { if (root) draw(); }
 
@@ -97,6 +100,8 @@ function pushTutor(r) {
 async function send(text) {
   text = (text || '').trim();
   if (!text || busy || !L) return;
+  const c = activeCoach();
+  if (c) { attempt(c, text); return; }
   const m = { id: newId(), role: 'me', text, pending: true };
   L.msgs.push(m);
   save(); draw();
@@ -116,13 +121,115 @@ async function runTurn(m) {
     needReply ? tutorTurn(ctx) : Promise.resolve(null),
   ]);
   if (!L || !L.msgs.includes(m)) { busy = false; return; }
-  if (a.status === 'fulfilled' && !m.a) { m.a = a.value; recordAnalysis(m.a); }
-  if (r.status === 'fulfilled' && r.value) pushTutor(r.value);
+  let startCoach = false;
+  if (a.status === 'fulfilled' && !m.a) { m.a = a.value; recordAnalysis(m.a); startCoach = planCoach(m); }
+  if (r.status === 'fulfilled' && r.value) { if (m.coach && m.coach.state !== 'done') L.held = r.value; else pushTutor(r.value); }
   const failed = a.status === 'rejected' ? a.reason : r.status === 'rejected' ? r.reason : null;
   m.pending = false;
   m.err = failed ? (failed.code || 'failed') : null;
   busy = false;
   save(); draw();
+  if (startCoach) speakCoach(m, m.coach.state === 'try' ? 'coachTry' : 'coachAsk');
+}
+
+// ---- working on a mistake right away ----
+const hasMistakes = a => a && !a.native && !a.ok && (a.fixes || []).some(f => f.from && f.to);
+const activeCoach = () => L?.msgs.find(x => x.coach && x.coach.state !== 'done') || null;
+const look = () => cardOf(L).who.look;
+
+// Decide what happens after a phrase with mistakes; true = the tutor waits and explains now.
+function planCoach(m) {
+  if (!hasMistakes(m.a)) return false;
+  const mode = doc('settings').fixMode || 'ask';
+  if (mode === 'end' || m.a.serious === false) { addLater(m); return false; }
+  m.coach = { state: mode === 'now' ? 'try' : 'ask', tries: 0, said: [] };
+  return true;
+}
+function addLater(m) {
+  L.later = L.later || [];
+  if (L.later.some(x => x.mid === m.id)) return;
+  const fx = m.a.fixes.filter(f => f.from && f.to);
+  L.later.push({ mid: m.id, wrong: m.a.original || m.text, right: m.a.corrected || '', fixes: fx, why: fx.map(f => f.why).filter(Boolean).join(' '), spoken: m.a.spoken || null });
+}
+// Spoken explanation of the mistake + a question/instruction, in the tutor's voice.
+function explainParts(x, tailKey) {
+  const ui = getLang();
+  let parts = Array.isArray(x.spoken) && x.spoken.length ? x.spoken.map(p => ({ lang: p.lang === 'en' ? 'en' : ui, text: p.text })) : null;
+  if (!parts) {
+    parts = [{ lang: ui, text: t('coachYouSaid') }, { lang: 'en', text: x.wrong }, { lang: ui, text: t('coachRight') }, { lang: 'en', text: x.right }];
+    if (x.why) parts.push({ lang: ui, text: x.why });
+  }
+  if (tailKey) parts.push({ lang: ui, text: t(tailKey) });
+  return parts;
+}
+const coachItem = m => ({ wrong: m.a.original || m.text, right: m.a.corrected || '', why: (m.a.fixes || []).map(f => f.why).filter(Boolean).join(' '), spoken: m.a.spoken });
+function speakCoach(m, tailKey) { stopSpeak(); return speakParts(explainParts(coachItem(m), tailKey), { look: look() }); }
+const sayUi = (...bits) => speakParts(bits.map(b => typeof b === 'string' ? { lang: getLang(), text: b } : b), { look: look() });
+
+// Compare a repeated phrase with the correct one (speech recognition: no punctuation, contractions).
+function norm(s) {
+  return ' ' + String(s || '').toLowerCase().replace(/[’`]/g, "'")
+    .replace(/n't\b/g, ' not').replace(/'m\b/g, ' am').replace(/'re\b/g, ' are').replace(/'ve\b/g, ' have').replace(/'ll\b/g, ' will').replace(/'d\b/g, ' would').replace(/'s\b/g, ' is')
+    .replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+}
+export function sameAsRight(text, right, fixes = []) {
+  const a = norm(text), b = norm(right);
+  if (a === b) return true;
+  const fixed = fixes.every(f => a.includes(norm(f.to)) && (b.includes(norm(f.from)) || !a.includes(norm(f.from))));
+  const wa = a.trim().split(' '), wb = b.trim().split(' ');
+  const common = wb.filter(w => wa.includes(w)).length / Math.max(wb.length, wa.length);
+  return fixed && common >= 0.7;
+}
+
+async function attempt(m, text) {
+  const c = m.coach;
+  c.state = 'try'; c.tries++; c.said.push(text);
+  const right = m.a.corrected || '';
+  if (sameAsRight(text, right, m.a.fixes || [])) {
+    c.state = 'done'; c.result = 'fixed'; save(); draw();
+    await sayUi(t('coachGood'));
+    return release();
+  }
+  if (c.tries < 2) {
+    save(); draw();
+    sayUi(t('coachAlmost'), { lang: 'en', text: right }, t('coachRepeat'));
+    return;
+  }
+  c.state = 'done'; c.result = 'later'; addLater(m); save(); draw();
+  await sayUi(t('coachRight'), { lang: 'en', text: right }, t('coachLater'));
+  release();
+}
+function coachChoice(m, act) {
+  const c = m.coach; if (!c) return;
+  if (act === 'cNow') { c.state = 'try'; save(); draw(); speakCoach(m, 'coachTry'); return; }
+  if (act === 'cExplain') { speakCoach(m, c.state === 'ask' ? 'coachAsk' : 'coachTry'); return; }
+  if (act === 'cLater') { c.state = 'done'; c.result = 'later'; addLater(m); save(); draw(); sayUi(t('coachLater')).then(release); return; }
+  if (act === 'cSkip') { c.state = 'done'; c.result = 'skipped'; stopSpeak(); save(); draw(); release(); }
+}
+// The tutor's reply that waited for the mistake to be worked on.
+function release() {
+  if (!L || activeCoach()) return;
+  if (L.held) { const r = L.held; L.held = null; pushTutor(r); save(); }
+  if (root && view === 'talk') draw();
+}
+
+function coachCard(m) {
+  const c = m.coach; if (!c) return '';
+  if (c.state === 'done') {
+    if (c.result === 'fixed') return `<p class="coachdone">✓ ${esc(t('coachFixed'))}: <span class="ins">${esc(c.said[c.said.length - 1])}</span></p>`;
+    if (c.result === 'later') return `<p class="coachdone muted">${esc(t('coachSaved'))}</p>`;
+    return '';
+  }
+  const said = c.said.map(s => `<p class="small"><span class="del">${esc(s)}</span></p>`).join('');
+  return `<div class="coach">
+    <p><b>${esc(c.state === 'ask' ? t('coachAsk') : t('coachTry'))}</b></p>
+    ${c.state === 'try' ? `${said}<p class="small muted">${esc(t('coachTryHint'))}</p>` : ''}
+    <div class="row">
+      ${c.state === 'ask' ? `<button type="button" class="btn accent" data-act="cNow" data-m="${m.id}">${esc(t('fixNow'))}</button>` : ''}
+      <button type="button" class="btn" data-act="cLater" data-m="${m.id}">${esc(t('fixLater'))}</button>
+      ${c.state === 'ask' ? `<button type="button" class="btn ghost" data-act="cSkip" data-m="${m.id}">${esc(t('fixSkip'))}</button>` : ''}
+      ${hasVoice() ? `<button type="button" class="link" data-act="cExplain" data-m="${m.id}">▶ ${esc(t('coachListen'))}</button>` : ''}
+    </div></div>`;
 }
 
 function recordAnalysis(a) {
@@ -143,6 +250,7 @@ function recordAnalysis(a) {
 function draw() {
   if (!root || !L) return;
   if (view === 'summary') return drawSummary();
+  if (view === 'drill') return drawDrill();
   const card = cardOf(L);
   const slow = doc('settings').speed === 'slow';
   root.innerHTML = `
@@ -209,7 +317,7 @@ function popHtml() {
 
 function myMsg(m) {
   let card = '';
-  if (m.a) card = breakdown(m);
+  if (m.a) card = breakdown(m) + coachCard(m);
   else if (m.err) card = `<div class="bd err"><p>${esc(errText(m.err))}</p><button class="btn" data-act="retry" data-m="${m.id}">${esc(t('retry'))}</button></div>`;
   else if (m.pending) card = `<div class="bd"><p class="thinking">${esc(t('thinking'))}</p></div>`;
   else if (m.err === null && !m.a) card = '';
@@ -356,6 +464,7 @@ async function onConvoClick(e) {
     drawConvoKeep(); return;
   }
   if (act === 'listen') { speak(b.dataset.text, { look: cardOf(L).who.look }); return; }
+  if (act && act[0] === 'c' && /^c[A-Z]/.test(act) && m) { coachChoice(m, act); return; }
   if (act === 'retry' && m) { runTurn(m); return; }
   if (act === 'first') { L.firstErr = null; firstTurn(); return; }
   if (act === 'end') { endLesson(); }
@@ -372,6 +481,10 @@ async function endLesson() {
   stopSpeak(); if (isListening()) stopMic();
   const mine = L.msgs.filter(m => m.role === 'me');
   if (!mine.length) { setDoc('state', { lesson: null }); go('home'); return; }
+  // Unfinished mistake work goes to the end-of-lesson list.
+  for (const m of L.msgs) if (m.coach && m.coach.state !== 'done') { m.coach.state = 'done'; m.coach.result = 'later'; addLater(m); }
+  L.held = null;
+  if ((L.later || []).length > (L.drillIdx || 0) && view !== 'drill') { view = 'drill'; D = { step: 'say', tries: 0, said: [], res: null, busy: false }; save(); drawDrill(); speakDrill(); return; }
   view = 'summary';
   const stats = { phrases: mine.length, clean: mine.filter(m => m.a && (m.a.ok || !(m.a.fixes || []).length) && !m.a.native).length, used: [...L.used] };
   summary = { data: null, err: null, stats };
@@ -415,4 +528,66 @@ function drawSummary() {
   $('#retrySum', root)?.addEventListener('click', () => { s.err = null; drawSummary(); summarize({ card: cardOf(L), msgs: L.msgs, mistakes: L.mistakes }).then(x => { s.data = x; finishLesson(); drawSummary(); }, e => { s.err = e?.code || 'failed'; drawSummary(); }); });
   $('#again', root)?.addEventListener('click', () => go('lesson', s.again));
   $('#home', root).addEventListener('click', () => go('home'));
+}
+
+// ---- «Робота над помилками» at the end of the lesson ----
+const drillItem = () => (L?.later || [])[L.drillIdx || 0];
+function speakDrill() {
+  const x = drillItem(); if (!x) return;
+  stopSpeak();
+  speakParts(explainParts(x, D.tries ? null : 'drillSayVoice'), { look: look() });
+}
+function drawDrill() {
+  if (!root || !L) return;
+  const x = drillItem();
+  if (!x) { view = 'talk'; return endLesson(); }
+  const i = (L.drillIdx || 0), n = L.later.length;
+  const o = mark(x.wrong, x.fixes.map(f => f.from), 'del'), c = mark(x.right, x.fixes.map(f => f.to), 'ins');
+  const r = D.res;
+  root.innerHTML = `
+  <section class="band"><div class="page">
+    <div class="row" style="justify-content:space-between"><h1>${esc(t('drillTitle'))}</h1><span class="muted">${esc(t('ofN', { i: i + 1, n }))}</span></div>
+    <div class="bar"><i style="width:${Math.round(i / n * 100)}%"></i></div>
+    <div class="card stack">
+      <p class="wrong">${o ?? esc(x.wrong)}</p>
+      ${D.step !== 'say' || D.tries >= 2 ? `<p class="right">${c ?? esc(x.right)}</p>` : ''}
+      ${x.why ? `<p>${esc(x.why)}</p>` : ''}
+      ${hasVoice() ? `<div><button type="button" class="link" id="dExplain">▶ ${esc(t('coachListen'))}</button></div>` : ''}
+    </div>
+    <div class="card stack">
+      <p><b>${esc(D.step === 'say' ? t('drillSay') : t('drillOwn'))}</b></p>
+      ${D.said.map(s => `<p class="small"><span class="${D.step === 'say' ? 'del' : ''}">${esc(s)}</span></p>`).join('')}
+      ${D.busy ? `<p class="thinking">${esc(t('thinking'))}</p>` : ''}
+      ${r ? `<div class="bd"><p class="${r.ok ? 'okline' : ''}">${r.ok ? '✓ ' : ''}${esc(r.comment || '')}</p>${!r.ok && r.corrected ? `<p class="right"><b>${esc(r.corrected)}</b></p>` : ''}</div>` : ''}
+      <div class="row">${D.step === 'result' ? `<button type="button" class="btn accent" id="dNext">${esc(t('next'))}</button>` : `<button type="button" class="btn ghost" id="dSkip">${esc(t('skip'))}</button>`}</div>
+    </div>
+    <div class="dock" id="ddock"></div>
+  </div></section>`;
+  $('#dExplain', root)?.addEventListener('click', () => speakParts(explainParts(x, null), { look: look() }));
+  $('#dSkip', root)?.addEventListener('click', nextDrill);
+  $('#dNext', root)?.addEventListener('click', nextDrill);
+  drillDock?.destroy();
+  drillDock = D.step === 'result' ? null : createDock($('#ddock', root), { onSend: drillSend });
+  drillDock?.draw(D.busy);
+}
+function nextDrill() {
+  stopSpeak();
+  L.drillIdx = (L.drillIdx || 0) + 1; save();
+  D = { step: 'say', tries: 0, said: [], res: null, busy: false };
+  if (!drillItem()) { drillDock?.destroy(); drillDock = null; view = 'talk'; endLesson(); return; }
+  drawDrill(); speakDrill();
+}
+async function drillSend(text) {
+  const x = drillItem(); if (!x || D.busy) return;
+  if (D.step === 'say') {
+    D.tries++; D.said.push(text);
+    if (sameAsRight(text, x.right, x.fixes)) { D.step = 'own'; D.said = []; drawDrill(); sayUi(t('coachGood'), t('drillOwnVoice')); return; }
+    if (D.tries < 2) { drawDrill(); sayUi(t('coachAlmost'), { lang: 'en', text: x.right }, t('coachRepeat')); return; }
+    D.step = 'own'; D.said = []; drawDrill(); sayUi(t('coachRight'), { lang: 'en', text: x.right }, t('drillOwnVoice')); return;
+  }
+  D.said = [text]; D.busy = true; drawDrill();
+  try { D.res = await drillCheck(x, text); D.step = 'result'; if (D.res.comment) sayUi(D.res.comment); markActive(); }
+  catch (e) { toast(errText(e?.code)); }
+  D.busy = false;
+  if (root && view === 'drill') drawDrill();
 }

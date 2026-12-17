@@ -74,13 +74,24 @@ Rules:
 - "topic": the id of the matching grammar topic from this ladder (or "other"):
 ${ladder}
 - If the learner spoke Ukrainian or Russian (fully or mostly), set "native": true and give "english": how to say it in English at ${lv} level. Do not scold.
+- "serious": false if ALL mistakes are minor slips that do not hinder understanding (a/the, a missing plural -s, a small preposition); true otherwise.
+- "spoken": the same explanation as the tutor would SAY it aloud, as segments for a voice: [{"lang": "${getLang()}", "text": "..."}, {"lang": "en", "text": "English piece"}, ...]. In ${uiLang()}, warm and short (2-3 short sentences): what the learner said, how to say it correctly, and why. Every English word or phrase is its own segment with "lang": "en"; no quotation marks. Example for Ukrainian: [{"lang":"uk","text":"Ви сказали"},{"lang":"en","text":"I go yesterday"},{"lang":"uk","text":". Правильно:"},{"lang":"en","text":"I went yesterday"},{"lang":"uk","text":", бо йдеться про минуле, тому go змінюється на"},{"lang":"en","text":"went"},{"lang":"uk","text":"."}]. Empty list if there are no mistakes.
 - "natural": only if there is a noticeably more natural way to say it, else null.
 - "used": which of these review words/phrases the learner used correctly (exact items from the list): ${reviewWords.join(', ') || 'none'}.
 ${isIt ? '- "interviewer": how this answer sounds to an interviewer: "verdict" one short line in ' + uiLang() + ' (to the point? concrete enough — numbers, result?), "stronger": a short stronger version in English. Max two lines total.' : '- "interviewer": null'}
 
 Return JSON only:
-{"ok": true|false, "praise": "if ok: a short warm praise in ${uiLang()}, else null", "native": false, "english": null, "original": "learner phrase as given", "corrected": "full corrected phrase", "fixes": [{"from": "...", "to": "...", "why": "...", "topic": "..."}], "natural": null, "used": [], "interviewer": null}`;
+{"ok": true|false, "praise": "if ok: a short warm praise in ${uiLang()}, else null", "native": false, "english": null, "original": "learner phrase as given", "corrected": "full corrected phrase", "fixes": [{"from": "...", "to": "...", "why": "...", "topic": "..."}], "serious": true, "spoken": [], "natural": null, "used": [], "interviewer": null}`;
   return askJSON(prompt, { tier: 'default' });
+}
+
+// «Робота над помилками»: a new sentence of the learner on the same pattern.
+export function drillCheck({ wrong, right, why }, sentence) {
+  return askJSON(`A ${levelOf()} English learner is practising a pattern after a mistake.
+They had said: "${wrong}". Correct: "${right}". Rule: ${why || ''}
+Now they made their OWN new sentence on the same pattern (from speech recognition, so IGNORE punctuation and capitals): "${sentence}"
+Check whether the new sentence is correct English and uses the pattern correctly. ${langRule()}
+Return JSON only: {"ok": true|false, "corrected": "corrected sentence if not ok, else null", "comment": "one short warm sentence in ${uiLang()} to be said aloud: praise, or what is wrong and why"}`, { tier: 'quick' });
 }
 
 // End-of-lesson summary.

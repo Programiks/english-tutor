@@ -31,6 +31,16 @@ export async function speak(text, { look, slow } = {}) {
   try { await t.speak(String(text).slice(0, 2000), opts); return true; }
   catch (e) { return e?.code || false; }
 }
+// One voice, mixed languages: parts [{lang:'uk'|'en', text}] read as one reading (explanations of mistakes).
+export async function speakParts(parts, { look } = {}) {
+  const t = caps.tts;
+  const lines = (parts || []).filter(p => p && String(p.text || '').trim());
+  if (!t || !lines.length) return false;
+  hookTts(t);
+  const v = voiceFor(look) || 'airy';
+  try { await t.speak(lines.map(p => ({ text: String(p.text).slice(0, 2000), voice: v, language: p.lang === 'en' ? 'en' : p.lang === 'uk' ? 'uk' : 'en', rate: 1 }))); return true; }
+  catch (e) { return e?.code || false; }
+}
 // Several speakers as one reading (listening test): lines [{speaker:'A'|'B', text}].
 export async function speakLines(lines) {
   const t = caps.tts;
