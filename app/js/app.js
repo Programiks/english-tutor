@@ -6,6 +6,8 @@ import { $, esc } from './ui.js';
 import { iconPng } from './art.js';
 import * as onboarding from './screens/onboarding.js';
 import * as home from './screens/home.js';
+import * as practice from './screens/practice.js';
+import { unit, repeat } from './screens/course.js';
 import * as profile from './screens/profile.js';
 import * as pages from './screens/pages.js';
 import * as lesson from './screens/lesson.js';
@@ -20,11 +22,11 @@ import { clock } from './screens/clock.js';
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.search.includes('fake')) await import('../dev/fake.js');
 
 const SCREENS = {
-  start: onboarding, home, profile, lesson, words: dictionary, review,
+  start: onboarding, home, practice, unit, repeat, profile, lesson, words: dictionary, review,
   progress: pages.progress, mistakes: pages.mistakes, about: pages.about,
   test, interview, answers, grammar, topic, tenses, builder, clock,
 };
-const NAV = [['home', 'navHome'], ['words', 'navWords'], ['grammar', 'navGrammar'], ['progress', 'navProgress'], ['mistakes', 'navMistakes'], ['profile', 'navProfile']];
+const NAV = [['home', 'navCourse'], ['practice', 'navPractice'], ['words', 'navWords'], ['progress', 'navProgress'], ['mistakes', 'navMistakes'], ['profile', 'navProfile']];
 
 let current = null;     // { name, mod }
 let params = {};        // in-memory params for the next screen (not in the hash)

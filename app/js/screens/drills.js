@@ -22,16 +22,16 @@ export function normC(s) {
 // "'s" may be "is" or "has" (or a possessive): compare every reading.
 const forms = v => { const n = normC(v); return [...new Set([n, n.replace(/'s\b/g, ' is').replace(/\s+/g, ' '), n.replace(/'s\b/g, ' has').replace(/\s+/g, ' ')])]; };
 const same = (x, y) => { const fy = forms(y); return forms(x).some(f => fy.includes(f)); };
-const matches = (v, list) => (list || []).some(a => same(a, v));
+export const matches = (v, list) => (list || []).some(a => same(a, v));
 // A gap answer may come with the words just before the gap ("she's working" for "She ___ (work)").
-function gapOk(it, given) {
+export function gapOk(it, given) {
   if (matches(given, it.answers)) return true;
   const before = normC(String(it.prompt || '').split(/_{2,}/)[0]);
   return forms(given).some(g => (it.answers || []).some(a => forms(a).some(n => { if (!g.endsWith(' ' + n)) return false; const pre = g.slice(0, g.length - n.length).trim(); return before.endsWith(pre); })));
 }
 
 // Save a mistake so grammar recommendations and «Мої помилки» see it.
-function addMistake(wrong, right, topic, why) {
+export function addMistake(wrong, right, topic, why) {
   if (!wrong || !right) return;
   const tp = topic || 'other';
   const id = ('m-' + tp + '-' + String(right).toLowerCase().replace(/[^a-z0-9]+/g, '-')).slice(0, 80);
@@ -105,8 +105,8 @@ function newCur() {
   R.cur = { idx, answered: false, ok: false, given: '', check: null, busy: false, picked: [], pool: it.type === 'order' ? shuffle(words(it.en)) : null };
   if (it.type === 'translate' && hasVoice()) say(it.uk);
 }
-const words = s => String(s).replace(/[.!?]+$/, '').split(/\s+/).filter(Boolean);
-function shuffle(a) {
+export const words = s => String(s).replace(/[.!?]+$/, '').split(/\s+/).filter(Boolean);
+export function shuffle(a) {
   const b = a.map((w, i) => ({ w, i }));
   for (let k = b.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [b[k], b[j]] = [b[j], b[k]]; }
   if (b.every((x, i) => x.i === i) && b.length > 1) [b[0], b[1]] = [b[1], b[0]];
